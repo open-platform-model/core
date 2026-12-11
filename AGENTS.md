@@ -48,7 +48,6 @@ reshape must not leak into the v1 contract. The `v1` branch carries its own copy
   toolchain is pinned separately (CI `CUE_VERSION`, and `cuelang.org/go` in the consuming Go repos).
 - A subagent dispatched here does not load this file. Tell it to read the schema-edit skill.
 - A request in words to build, apply or implement an OpenSpec change, or to work through its tasks, loads `idea-to-code:build` and never `openspec-apply-change`.
-- Rules file: `RULES.md`
 
 ## Layout
 
