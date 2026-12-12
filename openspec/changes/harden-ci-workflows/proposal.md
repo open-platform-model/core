@@ -38,7 +38,7 @@ None.
 
 **Downstream consumers:** none is reached. `library`, `cli`, `opm-controller`, the catalogs and `modules` read the published module, which does not change, and none of them has anything to do.
 
-**Files:** `Taskfile.yml`, `.github/zizmor.yml` (new), `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/branch-publish.yml`, `.tasks/workflows-scan-test.sh` with its fixture trees (new), `i2c.yaml`, `AGENTS.md`, `CONTEXT.md` and `references/workflow-scan.md` (new). No `src/*.cue` file and no `SPEC.md` section changes.
+**Files:** `Taskfile.yml`, `.github/zizmor.yml` (new), `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/branch-publish.yml`, `.tasks/workflows-scan-test.sh` with its fixture trees (new), `i2c.yaml`, `AGENTS.md`, `CONTEXT.md`, `README.md`, `docs/publishing.md`, `references/release-publishing.md` and `references/workflow-scan.md` (new). No `src/*.cue` file and no `SPEC.md` section changes.
 
 **New tool:** zizmor 1.33.1 runs in CI and in `task check`. A machine that runs `task check` needs that version on `PATH`. The install task covers linux amd64.
 

@@ -224,7 +224,7 @@ Settled at Program design.
 
 - **Names:** `task workflows:scan`, with the optional variable `DIR=<tree>`. `task workflows:scan:test`. The config file `.github/zizmor.yml`. The pin `ZIZMOR_VERSION` in `Taskfile.yml`.
 - **What a caller must know:**
-  - `DIR` is the tree to scan, by default the repository. The scan reads `.github/workflows/` and `.github/dependabot.yml` of that tree. A tree inside the repository is scanned under the config of the repository, and a scan of the repository does not read it.
+  - `DIR` is the tree to scan, by default the repository. The scan reads `.github/workflows/` and `.github/dependabot.yml` of that tree. A tree inside the repository is scanned under the config of the repository, and in a git checkout a scan of the repository does not read it (in a copy with no git, it does).
   - The scan needs the scanner at the pinned version on `PATH`, and no network and no token.
   - Result: the task passes when the scan reports no finding.
   - Error: the task fails when the scan reports a finding. The output holds, for each finding, its audit in square brackets (`[unpinned-uses]`, `[artipacked]`, `[template-injection]`, `[github-app]`) and the file with its line.
