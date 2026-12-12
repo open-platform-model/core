@@ -207,5 +207,163 @@ else
 	ok "$name"
 fi
 
+# The lines of the workflow files: every file under .github/workflows/.
+
+mapfile -t workflows < <(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | sort)
+
+# The opening of a GitHub expression, kept out of the quoted yq programs.
+open='$''{{'
+
+# steps <file> <condition> [<extra>]: one line for each step of <file> for
+# which the yq condition <condition> holds. The condition reads the entry of
+# the step: .value is the step, .key its index. The line holds, split by
+# tabs, the label "job <job>, step <name>" (a step with no name is
+# "#<index>"), the key of the job, the index of the step, and the yq string
+# <extra> when it is given. The yq programs read the variable OPEN, the
+# opening of a GitHub expression.
+steps() {
+	local extra='""'
+	[[ $# -ge 3 ]] && extra="\"	\" + ($3)"
+	OPEN="$open" yq '(.jobs // {}) | to_entries | .[] | .key as $job | (.value.steps // []) | to_entries | .[]
+		| select('"$2"')
+		| "job " + $job + ", step " + (.value.name // ("#" + (.key | tostring)))
+			+ "	" + $job + "	" + (.key | tostring) + '"$extra" "$1"
+}
+
+# join <items...>: the items on one line, split by "; ".
+join() {
+	local out="$1" item
+	shift
+	for item in "$@"; do
+		out+="; $item"
+	done
+	printf '%s' "$out"
+}
+
+name="No run script of the repository holds an expression"
+problems=()
+scripts=0
+for f in "${workflows[@]}"; do
+	if ! out="$(steps "$f" '.value | has("run")' 2>&1)"; then
+		problems+=("yq cannot read $f: $out")
+		continue
+	fi
+	[[ -n "$out" ]] && scripts=$((scripts + $(printf '%s\n' "$out" | wc -l)))
+	mapfile -t found < <(steps "$f" '(.value.run // "") | contains(strenv(OPEN))' | cut -f 1)
+	for step in "${found[@]}"; do
+		problems+=("$f $step holds \${{ in its run script")
+	done
+done
+if ((${#workflows[@]} == 0)); then
+	bad "$name" "found no workflow file under .github/workflows/"
+elif ((${#problems[@]} > 0)); then
+	bad "$name" "$(join "${problems[@]}")"
+elif ((scripts == 0)); then
+	bad "$name" "found no run script under .github/workflows/"
+else
+	ok "$name"
+fi
+
+name="The registry logins read the token and the user from the environment"
+# The values of the env, with the spaces taken out.
+want_token="${open}secrets.GITHUB_TOKEN}}"
+want_user="${open}github.actor}}"
+problems=()
+for f in .github/workflows/release.yml .github/workflows/branch-publish.yml; do
+	if ! out="$(steps "$f" '.value.name == "Login to GHCR"' 2>&1)"; then
+		problems+=("yq cannot read $f: $out")
+		continue
+	fi
+	if [[ -z "$out" ]]; then
+		problems+=("$f holds no step \"Login to GHCR\"")
+		continue
+	fi
+	while IFS=$'\t' read -r step job index; do
+		script="$(J="$job" I="$index" yq '.jobs[strenv(J)].steps[env(I)].run // ""' "$f")"
+		token_var=""
+		user_var=""
+		while IFS=$'\t' read -r key value; do
+			[[ -z "$key" ]] && continue
+			value="${value//[[:space:]]/}"
+			[[ "$value" == "$want_token" ]] && token_var="$key"
+			[[ "$value" == "$want_user" ]] && user_var="$key"
+		done < <(J="$job" I="$index" yq '(.jobs[strenv(J)].steps[env(I)].env // {}) | to_entries | .[] | .key + "	" + (.value | tostring)' "$f")
+		if [[ -z "$token_var" ]]; then
+			problems+=("$f $step: its env holds no value \${{ secrets.GITHUB_TOKEN }}")
+		elif ! grep -qE "\\\$\{?${token_var}([^A-Za-z0-9_]|\$)" <<<"$script"; then
+			problems+=("$f $step: its run script does not name the token as the shell variable $token_var")
+		fi
+		if [[ -z "$user_var" ]]; then
+			problems+=("$f $step: its env holds no value \${{ github.actor }}")
+		elif ! grep -qE "\\\$\{?${user_var}([^A-Za-z0-9_]|\$)" <<<"$script"; then
+			problems+=("$f $step: its run script does not name the user as the shell variable $user_var")
+		fi
+		if [[ "$script" == *"$open"* ]]; then
+			problems+=("$f $step: its run script holds \${{")
+		fi
+	done <<<"$out"
+done
+if ((${#problems[@]} > 0)); then
+	bad "$name" "$(join "${problems[@]}")"
+else
+	ok "$name"
+fi
+
+name="Every checkout of the repository drops its credential"
+problems=()
+checkouts=0
+is_checkout='(.value.uses // "") | test("^actions/checkout@")'
+for f in "${workflows[@]}"; do
+	if ! out="$(steps "$f" "$is_checkout" 2>&1)"; then
+		problems+=("yq cannot read $f: $out")
+		continue
+	fi
+	[[ -n "$out" ]] && checkouts=$((checkouts + $(printf '%s\n' "$out" | wc -l)))
+	mapfile -t found < <(steps "$f" "($is_checkout) and ((.value.with.\"persist-credentials\" | tostring) != \"false\")" | cut -f 1)
+	for step in "${found[@]}"; do
+		problems+=("$f $step holds no persist-credentials: false in its with")
+	done
+done
+if ((${#problems[@]} > 0)); then
+	bad "$name" "$(join "${problems[@]}")"
+elif ((checkouts == 0)); then
+	bad "$name" "found no step that uses actions/checkout under .github/workflows/"
+else
+	ok "$name"
+fi
+
+name="Both install steps name the same exact version"
+problems=()
+versions=()
+installers=()
+for f in "${workflows[@]}"; do
+	if ! out="$(steps "$f" '(.value.uses // "") | test("^go-task/setup-task@")' '.value.with.version | tostring' 2>&1)"; then
+		problems+=("yq cannot read $f: $out")
+		continue
+	fi
+	[[ -z "$out" ]] && continue
+	installers+=("$f")
+	while IFS=$'\t' read -r step _ _ version; do
+		if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+			problems+=("$f $step names the version $version, want MAJOR.MINOR.PATCH")
+		fi
+		versions+=("$version")
+	done <<<"$out"
+done
+for f in .github/workflows/ci.yml .github/workflows/branch-publish.yml; do
+	if [[ " ${installers[*]} " != *" $f "* ]]; then
+		problems+=("$f holds no step that uses go-task/setup-task")
+	fi
+done
+mapfile -t distinct < <(printf '%s\n' "${versions[@]}" | sort -u)
+if ((${#problems[@]} == 0 && ${#distinct[@]} > 1)); then
+	problems+=("the install steps name more than one version: $(join "${distinct[@]}")")
+fi
+if ((${#problems[@]} > 0)); then
+	bad "$name" "$(join "${problems[@]}")"
+else
+	ok "$name"
+fi
+
 printf 'workflows scan tests: %d passed, %d failed\n' "$passed" "$failed"
 ((failed == 0))
