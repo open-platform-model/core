@@ -145,3 +145,31 @@ Leads of the first verify report, left as they are:
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 
 Check command: task check:commit, passed before the commit of the round
+
+## Fix round
+
+A second round, for text only. The verify pass after the first round reported one finding, a doc sentence. The owner allowed this round on 2026-12-12 in the Inbox thread "OPM: Release V1": to the question whether a second fix round is allowed without asking when all that is left is wrong text, the owner answered "Yes, in all seven changes". The session read that answer in the thread before it started the round. The base of the round is `main`.
+
+The finding, with its route and its outcome:
+
+- `references/workflow-scan.md` said that a scan of the repository does not read a tree inside it. That is true only in a git checkout: verify unpacked an archive of the repo into a folder with no git, and there the scanner also read the fixture trees and reported their findings. Route: fix, text only. Outcome: the sentence now names the condition (a git checkout, such as a clone or the checkout of CI) and says what happens in a copy with no git.
+
+Text that the session had the writer correct in the same round, each of the same kind as the finding (prose of the change that was not exact), and each named by verify as a lead or a suggestion:
+
+- The same sentence in the interface sheet of `design.md` now names the same condition.
+- The list of test cases in `references/workflow-scan.md` (written in the first round) put the case on the release token step among the rules that hold for every workflow file. It is now an item of its own.
+- The list of files in the Impact section of `proposal.md` now names `README.md`, `docs/publishing.md` and `references/release-publishing.md`.
+
+The writer looked for the claim of the finding in the other docs of the diff and found it nowhere else. It changed text only: no code, no workflow, no test. It made its edits with a script that it fed to the shell, which the rules of this build forbid for a file edit; the session read the whole diff of the round word by word and found only the intended words, and the branch and its commits were untouched.
+
+The test lock held against the commit that the writer started from, `741f36a`. `task vet` passes.
+
+The commit of the round: `c4855cd` docs(workflows): name the git condition of the repository scan.
+
+No offending commit, no finding about a past commit, and no new question to the owner. The item on `task check` in the build worktree stays with the owner as before, with no answer record.
+
+Leads of the second verify report, left as they are: the two small repeats in the test script, the stand-in for `curl` that handles more than the install task uses, the case "The required job scans the repository" that accepts any arguments, the older partial lists on `task check` in `.claude/skills/core-schema-edit/SKILL.md` and `openspec/config.yaml`, the index check that depends on the folder name, the requirement text "each with its reason in a comment" that no test covers, and the fact that no release of core has run with the limited token yet.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+
+Check command: task check:commit, passed before the commit of the round
