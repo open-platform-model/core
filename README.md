@@ -40,6 +40,6 @@ The CUE module path is on major `@v2`, currently shipping `v2.0.0-beta.N` prerel
 task fmt            # format CUE files
 task vet            # validate the core schema package
 task generate:index # regenerate src/INDEX.md
-task check          # every gate: fmt check, vet, INDEX freshness, SPEC inventory, docs bundle, wiring, openspec, workflow scan (needs the pinned scanner on PATH)
+task check          # every gate: fmt check, vet, INDEX freshness, SPEC inventory, doc-comment limit, docs bundle, wiring, openspec, workflow scanner tests, workflow scan (needs the pinned scanner on PATH)
 task publish VERSION=vX.Y.Z   # CI publishes releases; locally, only against a local registry
 ```

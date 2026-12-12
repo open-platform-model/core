@@ -7,7 +7,7 @@
 - [x] 1.3 `.github/zizmor.yml`: add the config with the one exception and its reason in a comment. Verify: the cases of the exception and of the config content pass.
 - [x] 1.4 `.github/workflows/ci.yml`: after the step "Verify the docs-kit pins agree", add the step that installs the scanner and puts its folder on the path, and the step that runs `task workflows:scan:test`. Verify: `task cascade:wiring:check` passes.
 - [x] 1.5 Docs: add `references/workflow-scan.md`, the three tasks to the Commands table of `AGENTS.md`, and the row of `CONTEXT.md`, as the Docs section of the design lists them.
-- [x] 1.6 Gates: `task workflows:scan:test`, `task cascade:wiring:check`, `task check:commit` and `task vet` pass.
+- [x] 1.6 Gates: `task check`, `task workflows:scan:test`, `task cascade:wiring:check`, `task check:commit` and `task vet` pass.
 
 ## 2. The lines of the CI and publish jobs
 
@@ -16,7 +16,7 @@
 - [x] 2.3 `.github/workflows/branch-publish.yml`: set `persist-credentials: false` on the checkout, move the token and the user of "Login to GHCR" into the `env` of the step, and name the Task version `3.55.0`. Verify: the cases pass for this file.
 - [x] 2.4 `.github/workflows/ci.yml`: set `persist-credentials: false` on the checkout, and name the Task version `3.55.0`. Verify: `task cascade:wiring:check` passes.
 - [x] 2.5 Check the state of the scan: `task workflows:scan` on the repository reports one finding, the audit `github-app` in `release.yml`, and no other.
-- [x] 2.6 Gates: `task workflows:scan:test`, `task cascade:wiring:check`, `task check:commit` and `task vet` pass.
+- [x] 2.6 Gates: `task check`, `task workflows:scan:test`, `task cascade:wiring:check`, `task check:commit` and `task vet` pass.
 
 ## 3. The release token, and the scan of the repository
 
