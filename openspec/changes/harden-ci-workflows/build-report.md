@@ -113,3 +113,35 @@ Docs writer:
 Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
 
 Check command: task check:commit, passed before each code commit and before the docs commit; not run before the three tests commits
+
+## Fix round
+
+The first verify pass reported three findings, all of them text. The base of the round is `main`, the `Base:` branch of that verify report.
+
+Findings, each with its route and its outcome:
+
+- A sentence of `references/workflow-scan.md` (section "A red scan step") listed the test cases of the first slice as the full list, and the later slices made it false. Route: fix. Outcome: the sentence now names every group of the 21 cases.
+- The comment of the `task check` line in `README.md` said "every gate" and left out the doc-comment limit and the scanner tests. Route: fix. Outcome: the list is complete.
+- The gate tasks 1.6 and 2.6 of `tasks.md` did not name `task check`, which the tasks rule of `openspec/config.yaml` asks of every section. Route: fix, text only. Outcome: both tasks now name `task check` beside their other gates. Verify had run `task check` at the code commits of both sections, each on a clean checkout in a folder named `core`: it exits 0 at both. The session chose this route itself, because the finding cites a written rule and its fix changes no requirement, no design and no behaviour.
+
+The code writer of the round looked for the same breach in the other docs of the diff (`AGENTS.md`, the help texts of `Taskfile.yml`, `docs/publishing.md`, `references/release-publishing.md`) and found none.
+
+No finding needed a test, so the round has no tests commit. The test lock held against the commit that the code writer started from, `a50ebdc`. `task vet` passes.
+
+The commit of the round: `3c688f0` docs(workflows): complete the lists of gates and of scanner cases.
+
+No offending commit, no finding about a past commit, and no question to the owner. One item of the first verify report stays with the owner and has no answer record: `task check` fails in the build worktree only because the index check takes its title from the folder name of the checkout (see "Checks that failed" above). Verify confirmed both runs and calls it a failure of the checkout, not a finding of the change.
+
+Leads of the first verify report, left as they are:
+
+- The index check that depends on the folder name of the checkout (from before the change).
+- The git stash "leftover of the stopped build" still exists; a stash is shared by every worktree of the repo. The owner drops it or keeps it.
+- Two small repeats in `.tasks/workflows-scan-test.sh` (the same query in two cases, and one reader shape used twice).
+- The stand-in for `curl` handles more output forms than the install task uses.
+- `.claude/skills/core-schema-edit/SKILL.md` and `openspec/config.yaml` describe `task check` with older partial lists. The change did not make them false, but neither says that `task check` now needs the pinned scanner on `PATH`.
+- The case "The required job scans the repository" accepts any arguments after `task workflows:scan`.
+- A suggestion: the list of files in the Impact section of `proposal.md` leaves out `README.md`, `docs/publishing.md` and `references/release-publishing.md`.
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+
+Check command: task check:commit, passed before the commit of the round
