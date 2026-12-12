@@ -249,6 +249,23 @@ tasks:
     cmds:
       - openspec validate --all --strict --no-interactive
 
+  ## Workflow scan
+
+  workflows:scan:install:
+    desc: Download the pinned workflow scanner into DIR (not implemented)
+    cmds:
+      - 'echo "not implemented" >&2; exit 1'
+
+  workflows:scan:
+    desc: Scan the workflows of DIR with the pinned workflow scanner (not implemented)
+    cmds:
+      - 'echo "not implemented" >&2; exit 1'
+
+  workflows:scan:test:
+    desc: Test .github/zizmor.yml, the scan and install tasks and the workflow files (offline)
+    cmds:
+      - bash .tasks/workflows-scan-test.sh
+
   ## Aggregate
 
   # check:base is every gate of check except openspec:check. publish:branch

@@ -1,0 +1,19 @@
+# Fixture of the workflow scan tests: an action pinned by a tag. Its only
+# finding is unpinned-uses: the checkout drops its credential.
+name: Fixture
+
+on:
+  push:
+
+permissions: {}
+
+jobs:
+  case:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false

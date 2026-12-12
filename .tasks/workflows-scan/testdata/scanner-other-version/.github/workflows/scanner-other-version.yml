@@ -1,0 +1,17 @@
+# Fixture of the workflow scan tests: a tree with no finding, scanned with a
+# stand-in scanner on PATH that reports another version than the pin.
+name: Fixture
+
+on:
+  push:
+
+permissions: {}
+
+jobs:
+  case:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Say hello
+        run: echo "hello"

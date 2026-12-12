@@ -19,6 +19,8 @@ repo:
     test: "task vet"
     test_files:
     - "src/pins/**"
+    - ".tasks/workflows-scan-test.sh"
+    - ".tasks/workflows-scan/testdata/**"
   rules:
     commit:
       form: "Conventional Commits, `type(scope): description`."

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Stand-in for a workflow scanner of another version than the pin, for the
+# version case of the workflow scan tests. It reports version 0.0.0. Asked to
+# do anything else, it records the call in the file $STANDIN_ZIZMOR_LOG and
+# reports no finding.
+case "${1:-}" in
+--version | -V)
+	echo "zizmor 0.0.0"
+	;;
+*)
+	printf '%s\n' "$*" >>"${STANDIN_ZIZMOR_LOG:?}"
+	;;
+esac

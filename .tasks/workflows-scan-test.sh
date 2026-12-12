@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# Tests of the workflow scan: the tasks workflows:scan and
+# workflows:scan:install, the scanner config .github/zizmor.yml and the
+# workflow files. Run from anywhere with `task workflows:scan:test`.
+#
+# Offline. The scan cases run the pinned scanner from PATH on the fixture
+# trees under .tasks/workflows-scan/testdata/, one tree for each case. The
+# install cases put a stand-in for curl on PATH that hands over a prepared
+# archive. The file cases read the files with mikefarah yq v4. Temporary
+# files go to a mktemp folder that the script removes.
+#
+# It runs every case, prints one line for each, and exits 1 when a case fails.
+set -uo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root" || exit 1
+
+testdata=.tasks/workflows-scan/testdata
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+passed=0
+failed=0
+
+ok() {
+	passed=$((passed + 1))
+	printf 'PASS  %s\n' "$1"
+}
+
+bad() {
+	failed=$((failed + 1))
+	printf 'FAIL  %s: %s\n' "$1" "$2"
+}
+
+# first_line <output>: the first line of a task output that says something,
+# for the FAIL line. Log lines of the scanner and the closing line of Task
+# say nothing about the case.
+first_line() {
+	printf '%s\n' "$1" |
+		grep -vE '^[[:space:]]*$|^[[:space:]]*INFO |^task: Failed to run task' |
+		head -n 1
+}
+
+# scan_refused <case> <tree> <audit>: task workflows:scan on the fixture tree
+# <tree> fails, and its output names the audit [<audit>] and the workflow file
+# .github/workflows/<tree>.yml of the tree.
+scan_refused() {
+	local name="$1" tree="$2" audit="$3" out rc file
+	file=".github/workflows/$tree.yml"
+	out="$(task workflows:scan DIR="$testdata/$tree" 2>&1)"
+	rc=$?
+	if [[ $rc -eq 0 ]]; then
+		bad "$name" "the scan of $tree passed, want a failure that names [$audit]"
+	elif ! grep -qF "[$audit]" <<<"$out"; then
+		bad "$name" "the scan of $tree failed (exit $rc) and its output names no [$audit]: $(first_line "$out")"
+	elif ! grep -qF "$file" <<<"$out"; then
+		bad "$name" "the output names [$audit] but not the workflow file $file"
+	else
+		ok "$name"
+	fi
+}
+
+# The workflow scan: findings fail the task.
+
+scan_refused "An action pinned by a tag is refused" action-at-tag unpinned-uses
+scan_refused "A checkout that keeps its credential is refused" checkout-keeps-credential artipacked
+scan_refused "An expression in a run script is refused" expression-in-run template-injection
+scan_refused "A workflow of another repository at a tag is still refused" other-workflow-at-tag unpinned-uses
+scan_refused "A token step with no permission is refused" token-no-permission github-app
+scan_refused "A token step with an owner and no repository is refused" token-owner-no-repositories github-app
+
+# The workflow scan: the one exception of the config holds.
+
+name="The docs-kit workflow at a release tag is accepted"
+out="$(task workflows:scan DIR="$testdata/docs-kit-at-tag" 2>&1)"
+rc=$?
+if [[ $rc -eq 0 ]]; then
+	ok "$name"
+else
+	bad "$name" "the scan of docs-kit-at-tag failed (exit $rc): $(first_line "$out")"
+fi
+
+# The workflow scan: a scanner of another version refuses to scan.
+
+name="The scanner on PATH is another version"
+other_bin="$tmp/other-version-bin"
+mkdir -p "$other_bin"
+install -m 0755 "$testdata/stand-ins/zizmor-other-version" "$other_bin/zizmor"
+scan_log="$tmp/other-version-scans.log"
+out="$(PATH="$other_bin:$PATH" STANDIN_ZIZMOR_LOG="$scan_log" \
+	task workflows:scan DIR="$testdata/scanner-other-version" 2>&1)"
+rc=$?
+if [[ $rc -eq 0 ]]; then
+	bad "$name" "the task passed with zizmor 0.0.0 on PATH"
+elif [[ -s "$scan_log" ]]; then
+	bad "$name" "the task ran the scanner of another version: zizmor $(head -n 1 "$scan_log")"
+elif ! grep -qF 'task workflows:scan:install' <<<"$out"; then
+	bad "$name" "the task failed (exit $rc) and its message names no \`task workflows:scan:install\`: $(first_line "$out")"
+else
+	ok "$name"
+fi
+
+# The scanner install, with a stand-in for curl that hands over an archive.
+
+curl_bin="$tmp/curl-bin"
+mkdir -p "$curl_bin"
+install -m 0755 "$testdata/stand-ins/curl" "$curl_bin/curl"
+pack="$tmp/pack"
+mkdir -p "$pack"
+install -m 0755 "$testdata/install-archive/zizmor" "$pack/zizmor"
+archive="$tmp/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+tar -czf "$archive" -C "$pack" zizmor
+archive_sha256="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+
+name="The downloaded archive matches the pin"
+dest="$tmp/install-match"
+out="$(PATH="$curl_bin:$PATH" STANDIN_CURL_ARCHIVE="$archive" STANDIN_CURL_LOG="$tmp/curl-match.log" \
+	task workflows:scan:install DIR="$dest" ZIZMOR_SHA256="$archive_sha256" 2>&1)"
+rc=$?
+if [[ $rc -ne 0 ]]; then
+	bad "$name" "the install failed (exit $rc) with ZIZMOR_SHA256 set to the sha256 of the archive: $(first_line "$out")"
+elif [[ ! -f "$dest/zizmor" ]]; then
+	bad "$name" "the install passed and the target folder holds no zizmor"
+elif ! cmp -s "$dest/zizmor" "$pack/zizmor"; then
+	bad "$name" "the target folder holds a zizmor that is not the one of the archive"
+else
+	ok "$name"
+fi
+
+name="The downloaded archive does not match the pin"
+dest="$tmp/install-mismatch"
+curl_log="$tmp/curl-mismatch.log"
+out="$(PATH="$curl_bin:$PATH" STANDIN_CURL_ARCHIVE="$archive" STANDIN_CURL_LOG="$curl_log" \
+	task workflows:scan:install DIR="$dest" 2>&1)"
+rc=$?
+if [[ $rc -eq 0 ]]; then
+	bad "$name" "the install passed with an archive that is not the one of the pin"
+elif [[ ! -s "$curl_log" ]]; then
+	bad "$name" "the install failed (exit $rc) before it got the archive: $(first_line "$out")"
+elif [[ -e "$dest/zizmor" ]]; then
+	bad "$name" "the install failed and the target folder still holds zizmor"
+else
+	ok "$name"
+fi
+
+# The workflow and config files.
+
+name="The config holds no other exception"
+config=.github/zizmor.yml
+want='{"rules":{"unpinned-uses":{"config":{"policies":{"open-platform-model/docs-kit/*":"ref-pin"}}}}}'
+if [[ ! -f "$config" ]]; then
+	bad "$name" "$config does not exist"
+elif ! got="$(yq -o=json -I=0 '.' "$config" 2>&1)"; then
+	bad "$name" "yq cannot read $config: $got"
+elif [[ "$got" != "$want" ]]; then
+	bad "$name" "$config holds $got, want $want"
+else
+	ok "$name"
+fi
+
+name="No workflow carries an ignore comment"
+hits="$(grep -rnF -- 'zizmor: ignore' .github/workflows/ 2>&1)"
+rc=$?
+if [[ $rc -eq 0 ]]; then
+	bad "$name" "$(printf '%s\n' "$hits" | tr '\n' ' ')"
+elif [[ $rc -ne 1 ]]; then
+	bad "$name" "cannot search .github/workflows/: $hits"
+else
+	ok "$name"
+fi
+
+name="The required job installs the scanner and runs the scanner tests"
+ci=.github/workflows/ci.yml
+# The indexes of the steps of the job ci: the wiring step, and the steps
+# whose run script runs the install task or the test task.
+step_indexes() {
+	yq ".jobs.ci.steps | to_entries | .[] | select($1) | .key" "$ci"
+}
+wiring="$(step_indexes '.value.name == "Verify the cascade wiring"' | head -n 1)"
+mapfile -t installs < <(step_indexes '(.value.run // "") | test("(^|\\s)task workflows:scan:install(\\s|$)")')
+mapfile -t tests < <(step_indexes '(.value.run // "") | test("(^|\\s)task workflows:scan:test(\\s|$)")')
+install_step=""
+test_step=""
+if [[ -n "$wiring" ]]; then
+	for i in "${installs[@]}"; do
+		if ((i > wiring)); then
+			install_step="$i"
+			break
+		fi
+	done
+fi
+if [[ -n "$install_step" ]]; then
+	for i in "${tests[@]}"; do
+		if ((i > install_step)); then
+			test_step="$i"
+			break
+		fi
+	done
+fi
+if [[ -z "$wiring" ]]; then
+	bad "$name" "the job ci of $ci has no step \"Verify the cascade wiring\""
+elif [[ -z "$install_step" ]]; then
+	bad "$name" "no step after \"Verify the cascade wiring\" runs \`task workflows:scan:install\`"
+elif [[ -z "$test_step" ]]; then
+	bad "$name" "no step after the install step runs \`task workflows:scan:test\`"
+else
+	ok "$name"
+fi
+
+printf 'workflows scan tests: %d passed, %d failed\n' "$passed" "$failed"
+((failed == 0))
