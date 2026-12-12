@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0](https://github.com/open-platform-model/core/compare/v1.1.0...v1.2.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* core 1.2.0 carries the reshaped schema on module major 1, and it breaks consumers of 1.1.0. Module paths need a major suffix, catalog primitives change their identity fields, and the platform registry has a new shape. docs/upgrade-1.1-to-1.2.md lists every change and what to do. A pin of v1.1.0 keeps resolving.
+
+### Features
+
+* bring the schema of main onto the v1 line ([#155](https://github.com/open-platform-model/core/issues/155)) ([76b6e1a](https://github.com/open-platform-model/core/commit/76b6e1a70aa9e14e55c64e6bc3aa2fea3f055b3f))
+
 ## [1.1.0](https://github.com/open-platform-model/core/compare/v1.1.0-alpha.1...v1.1.0) (2026-08-10)
 
 
