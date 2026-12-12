@@ -4,7 +4,10 @@
 # workflow files. Run from anywhere with `task workflows:scan:test`.
 #
 # Offline. The scan cases run the pinned scanner from PATH on the fixture
-# trees under .tasks/workflows-scan/testdata/, one tree for each case. The
+# trees under .tasks/workflows-scan/testdata/, one tree for each case, and on
+# the repository. The scan of the repository needs a git checkout: in a git
+# root the scanner reads only the .github/ of the root, and elsewhere it also
+# reads the fixture trees, which hold findings on purpose. The
 # install cases put a stand-in for curl on PATH that hands over a prepared
 # archive. The file cases read the files with mikefarah yq v4. Temporary
 # files go to a mktemp folder that the script removes.
@@ -78,6 +81,23 @@ if [[ $rc -eq 0 ]]; then
 	ok "$name"
 else
 	bad "$name" "the scan of docs-kit-at-tag failed (exit $rc): $(first_line "$out")"
+fi
+
+# The workflow scan: the repository itself.
+
+name="The repository has no finding"
+out="$(task workflows:scan 2>&1)"
+rc=$?
+if [[ $rc -eq 0 ]]; then
+	ok "$name"
+else
+	# The finding lines of the scanner: the audit, and the file with its line.
+	findings="$(printf '%s\n' "$out" |
+		grep -E '^[a-z]+\[[^]]+\]:|^[[:space:]]*-->' |
+		sed -E 's/^[[:space:]]+//' | tr '\n' ' ')"
+	findings="${findings% }"
+	[[ -z "$findings" ]] && findings="$(first_line "$out")"
+	bad "$name" "the scan of the repository failed (exit $rc): $findings"
 fi
 
 # The workflow scan: a scanner of another version refuses to scan.
@@ -203,6 +223,32 @@ elif [[ -z "$install_step" ]]; then
 	bad "$name" "no step after \"Verify the cascade wiring\" runs \`task workflows:scan:install\`"
 elif [[ -z "$test_step" ]]; then
 	bad "$name" "no step after the install step runs \`task workflows:scan:test\`"
+else
+	ok "$name"
+fi
+
+name="The required job scans the repository"
+# The task name as a whole word: a step that runs workflows:scan:test or
+# workflows:scan:install does not run workflows:scan.
+mapfile -t scan_tests < <(step_indexes '(.value.run // "") | test("(^|\\s)task workflows:scan:test(\\s|$)")')
+mapfile -t scans < <(step_indexes '(.value.run // "") | test("(^|\\s)task workflows:scan(\\s|$)")')
+scan_step=""
+if ((${#scan_tests[@]} > 0)); then
+	for i in "${scans[@]}"; do
+		if ((i > scan_tests[0])); then
+			scan_step="$i"
+			break
+		fi
+	done
+fi
+if ((${#scan_tests[@]} == 0)); then
+	bad "$name" "no step of the job ci of $ci runs \`task workflows:scan:test\`"
+elif [[ -z "$scan_step" ]]; then
+	if ((${#scans[@]} > 0)); then
+		bad "$name" "the job ci runs \`task workflows:scan\` in the steps #${scans[*]}, but in none after the step #${scan_tests[0]} that runs \`task workflows:scan:test\`"
+	else
+		bad "$name" "no step of the job ci of $ci runs \`task workflows:scan\` after the step #${scan_tests[0]} that runs \`task workflows:scan:test\`"
+	fi
 else
 	ok "$name"
 fi
@@ -358,6 +404,118 @@ done
 mapfile -t distinct < <(printf '%s\n' "${versions[@]}" | sort -u)
 if ((${#problems[@]} == 0 && ${#distinct[@]} > 1)); then
 	problems+=("the install steps name more than one version: $(join "${distinct[@]}")")
+fi
+if ((${#problems[@]} > 0)); then
+	bad "$name" "$(join "${problems[@]}")"
+else
+	ok "$name"
+fi
+
+name="The token step names its repository and its two permissions"
+release=.github/workflows/release.yml
+# The values of the with, with the spaces taken out.
+want_owner="${open}github.repository_owner}}"
+want_repositories="${open}github.event.repository.name}}"
+problems=()
+token_steps=0
+if ! out="$(steps "$release" '(.value.uses // "") | test("^actions/create-github-app-token@")' 2>&1)"; then
+	problems+=("yq cannot read $release: $out")
+	out=""
+fi
+while IFS=$'\t' read -r step job index; do
+	[[ -z "$step" || "$job" != "release-please" ]] && continue
+	token_steps=$((token_steps + 1))
+	owner=""
+	repositories=""
+	contents=""
+	pull_requests=""
+	others=()
+	while IFS=$'\t' read -r key value; do
+		[[ -z "$key" ]] && continue
+		case "$key" in
+		owner) owner="${value//[[:space:]]/}" ;;
+		repositories) repositories="${value//[[:space:]]/}" ;;
+		permission-contents) contents="$value" ;;
+		permission-pull-requests) pull_requests="$value" ;;
+		permission-*) others+=("$key: $value") ;;
+		esac
+	done < <(J="$job" I="$index" yq '(.jobs[strenv(J)].steps[env(I)].with // {}) | to_entries | .[] | .key + "	" + (.value | tostring)' "$release")
+	if [[ "$owner" != "$want_owner" ]]; then
+		problems+=("$release $step: its with holds owner: ${owner:-(none)}, want owner: \${{ github.repository_owner }}")
+	fi
+	if [[ "$repositories" != "$want_repositories" ]]; then
+		problems+=("$release $step: its with holds repositories: ${repositories:-(none)}, want repositories: \${{ github.event.repository.name }}")
+	fi
+	if [[ "$contents" != "write" ]]; then
+		problems+=("$release $step: its with holds permission-contents: ${contents:-(none)}, want write")
+	fi
+	if [[ "$pull_requests" != "write" ]]; then
+		problems+=("$release $step: its with holds permission-pull-requests: ${pull_requests:-(none)}, want write")
+	fi
+	if ((${#others[@]} > 0)); then
+		problems+=("$release $step: its with holds another permission: $(join "${others[@]}")")
+	fi
+done <<<"$out"
+if ((${#problems[@]} == 0 && token_steps == 0)); then
+	problems+=("the job release-please of $release holds no step that uses actions/create-github-app-token")
+fi
+if ((${#problems[@]} > 0)); then
+	bad "$name" "$(join "${problems[@]}")"
+else
+	ok "$name"
+fi
+
+name="The check task runs the scanner tests and the scan"
+taskfile=Taskfile.yml
+# runs_directly <task>: one line for each task that <task> of Taskfile.yml
+# runs itself: a deps entry, a "task:" entry of its cmds, or a task that a
+# shell command of its cmds starts with `task <name>`.
+runs_directly() {
+	T="$1" yq '(.tasks[strenv(T)] // {}) | ((.deps // []) + (.cmds // [])) | .[]
+		| select(tag == "!!map" and has("task")) | .task' "$taskfile"
+	T="$1" yq '((.tasks[strenv(T)] // {}).deps // []) | .[] | select(tag == "!!str")' "$taskfile"
+	T="$1" yq '((.tasks[strenv(T)] // {}).cmds // []) | .[]
+		| (select(tag == "!!str"), (select(tag == "!!map" and has("cmd")) | .cmd))' "$taskfile" |
+		grep -oE '(^|[[:space:];&|(])task[[:space:]]+[A-Za-z0-9_][A-Za-z0-9:_-]*' |
+		awk '{ print $NF }'
+}
+# runs <task>: every task that <task> runs, directly or through another task.
+runs() {
+	local -A seen=()
+	local queue=("$1") current next
+	while ((${#queue[@]} > 0)); do
+		current="${queue[0]}"
+		queue=("${queue[@]:1}")
+		while IFS= read -r next; do
+			next="${next#:}"
+			[[ -z "$next" || -n "${seen[$next]:-}" ]] && continue
+			seen[$next]=1
+			queue+=("$next")
+		done < <(runs_directly "$current")
+	done
+	[[ ${#seen[@]} -gt 0 ]] && printf '%s\n' "${!seen[@]}" | sort
+}
+problems=()
+for t in check check:base check:commit; do
+	if [[ "$(T="$t" yq '.tasks | has(strenv(T))' "$taskfile" 2>&1)" != "true" ]]; then
+		problems+=("$taskfile holds no task $t")
+	fi
+done
+if ((${#problems[@]} == 0)); then
+	mapfile -t check_runs < <(runs check)
+	for want in workflows:scan:test workflows:scan; do
+		if [[ " ${check_runs[*]} " != *" $want "* ]]; then
+			problems+=("the check task does not run $want (it runs: $(join "${check_runs[@]:-nothing}"))")
+		fi
+	done
+	for t in check:base check:commit; do
+		mapfile -t t_runs < <(runs "$t")
+		for unwanted in workflows:scan:test workflows:scan; do
+			if [[ " ${t_runs[*]} " == *" $unwanted "* ]]; then
+				problems+=("the $t task runs $unwanted, directly or through another task")
+			fi
+		done
+	done
 fi
 if ((${#problems[@]} > 0)); then
 	bad "$name" "$(join "${problems[@]}")"
