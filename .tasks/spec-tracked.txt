@@ -13,5 +13,10 @@
 #Module
 #ComponentTransformer
 #Catalog
+#CatalogEntry
 #Platform
 #ModuleInstance
+#TraitOptionalGate
+#IdentityPackage
+#CatalogMemberFQNGate
+#ContractInventory

@@ -24,14 +24,32 @@ Resources, Traits, and Blueprints each define independent `spec` schemas (each n
 
 ```cue
 #Component: {
-    apiVersion: #ApiVersion
-    kind:       "Component"
+    kind: "Component"
 
     metadata: {
-        name!:        #NameType
-        labels?:      #LabelsAnnotationsType  // unified from attached primitives
-        annotations?: #LabelsAnnotationsType  // unified from attached primitives
+        name!: #NameType
+        // The rendered object's name. Defaults to "<instance>-<name>"; an
+        // explicit value wins and may be a full DNS subdomain (dots, up to
+        // 253 runes) unless an attached primitive's #nameConstraint narrows
+        // it, in which case the Component refuses the name at vet.
+        resourceName: *"\(#instance.name)-\(name)" | #ObjectNameType
+        // Descriptive ONLY. NOT unified from the attached primitives, and
+        // nothing matches on them. These are the labels that reach rendered
+        // output. Matching lives in `matchLabels` below.
+        labels?:      #LabelsAnnotationsType
+        annotations?: #LabelsAnnotationsType
     }
+
+    // Computed names, the single source of truth every consumer reads:
+    // resourceName plus its DNS variants (short, local, fqdn) derived from
+    // the instance the parent #Module injects. #Module.#ctx.components
+    // projects this block per component.
+    #names: { resourceName: string, dns: { short: string, local: string, fqdn: string } }
+
+    // This Component's matching identity: the wholesale unification of every
+    // attached primitive's matchLabels. DERIVED — a Component that declares a
+    // key of its own is refused.
+    matchLabels: _   // = unification of the attached primitives' matchLabels
 
     #resources:  #ResourceMap     // required — at least one
     #traits?:    #TraitMap        // optional behavioral modifiers
@@ -54,11 +72,12 @@ Resources ──┐
 Traits ─────┤──unify──▶ Component.spec
 Blueprints ─┘
 
-Component.metadata.labels ◀── inherited from attached primitives
-ComponentTransformer ── matches ──▶ Component (via labels + definition FQNs)
+Component.matchLabels    ◀── unified from attached primitives' matchLabels
+Component.metadata.labels ─── descriptive; NOT unified, NOT matched on
+ComponentTransformer ── matches ──▶ Component (via matchLabels + definition FQNs)
 ```
 
-Labels flow upward: when a Resource or Trait declares labels (e.g., `"core.opmodel.dev/workload-type": "stateless"`), they propagate onto any Component that includes that primitive. ComponentTransformers then match Components by these inherited labels plus the FQNs of their attached primitives.
+Matching identity flows upward, categorisation does not. When a Resource, Trait or Blueprint declares `matchLabels` (e.g. `"opm.opmodel.dev/workload-type": "stateless"`), those keys unify wholesale onto any Component that attaches the primitive, and ComponentTransformers match Components on that field plus the FQNs of their attached primitives. `metadata.labels` is descriptive only — it carries categorisation such as `"resource.opmodel.dev/category"`, which legitimately differs between the primitives of one Component, so it is neither unified upward nor consulted by the matcher.
 
 **CUE schema**: [`../src/component.cue`](../src/component.cue)
 
@@ -68,7 +87,7 @@ Labels flow upward: when a Resource or Trait declares labels (e.g., `"core.opmod
 
 A **Module** is the top-level application definition. It groups Components and a config schema (`#config`) into a portable, versionable unit that a Module Author publishes.
 
-Modules enforce a clear separation between the configuration **contract** (`#config` — the constraints consumers must satisfy) and concrete values supplied at deploy time by [`#ModuleInstance`](#moduleinstance). The `debugValues` field carries optional, in-module example values used by build/validation tooling.
+Modules enforce a clear separation between the configuration **contract** (`#config` — the constraints consumers must satisfy) and concrete values supplied at deploy time by [`#ModuleInstance`](#moduleinstance). The `debugValues` field carries optional, in-module example values used by build/validation tooling. The optional `initValues` field carries the values a freshly initialized instance package starts from: `opm instance init` reads it first and falls back to `debugValues` when it is absent. `initValues` may be non-concrete (a default, or an undefaulted disjunction the deployer must pick from) and is not checked against `#config` by the schema.
 
 #### What Module Infers
 
@@ -80,14 +99,14 @@ Modules enforce a clear separation between the configuration **contract** (`#con
 
 ```cue
 #Module: {
-    apiVersion: #ApiVersion
-    kind:       "Module"
+    kind: "Module"
 
     metadata: {
-        name!:        #NameType        // e.g., "my-app"
-        modulePath:   #ModulePathType  // e.g., "example.com/modules"
-        version:      #VersionType     // SemVer 2.0
-        fqn:          #ModuleFQNType   // computed: "{modulePath}/{name}:{version}"
+        name!:        #SnakeNameType   // e.g., "my_app"; the leaf of modulePath
+        modulePath!:  #ModulePathType  // e.g., "example.com/modules/my_app@v1"
+        version!:     #VersionType     // SemVer 2.0
+        fqn:          #ModulePathType  // the module path, verbatim
+        registryPath: #PackagePathType // computed: modulePath with @vN stripped
         uuid:         #UUIDType        // UUIDv5 of fqn under OPMNamespace
         description?: string
         labels?:      #LabelsAnnotationsType
@@ -103,13 +122,16 @@ Modules enforce a clear separation between the configuration **contract** (`#con
 
     // Bundled example values used by build/validation tooling.
     debugValues: _
+
+    // Optional starting values for `opm instance init`; falls back to debugValues.
+    initValues?: _
 }
 ```
 
 #### Key Relationships
 
 ```text
-Module Author ──defines──▶ Module (#components, #config, debugValues)
+Module Author ──defines──▶ Module (#components, #config, debugValues, initValues)
 End-user ──deploys──▶ ModuleInstance (concrete values into #config)
 ```
 
@@ -118,8 +140,10 @@ End-user ──deploys──▶ ModuleInstance (concrete values into #config)
 ```cue
 basicModule: core.#Module & {
     metadata: {
-        name:       "basic-module"
-        modulePath: "example.com/modules"
+        // snake_case, and it MUST equal the leaf of modulePath.
+        name:       "basic_module"
+        // The COMPLETE CUE module path, "@vN" included.
+        modulePath: "example.com/modules/basic_module@v1"
         version:    "0.1.0"
     }
 
@@ -176,13 +200,13 @@ The instance's `components` are the module's own, verbatim — core synthesises 
 
 ```cue
 #ModuleInstance: {
-    apiVersion: #ApiVersion
-    kind:       "ModuleInstance"
+    kind: "ModuleInstance"
 
     metadata: {
         name!:        #NameType        // instance name
-        namespace!:   string           // target environment
-        uuid:         #UUIDType        // UUIDv5 of (module.uuid:name:namespace)
+        namespace!:   #NameType        // target environment
+        fqn:          string           // "{module.registryPath}:{name}:{namespace}"
+        uuid:         #UUIDType        // UUIDv5 of fqn — no module version, no major
         labels?:      #LabelsAnnotationsType
         annotations?: #LabelsAnnotationsType
     }

@@ -41,11 +41,13 @@ This is a pure CUE repository: schema definitions plus the tooling to validate a
 | `main` | `opmodel.dev/core@v2` | Living development line (v2.0.0-alpha.N prereleases → stable v2). All new schema work, including the enhancement 0010/0011 identity and publishing reshape. |
 | `v1` | `opmodel.dev/core@v1` | **Protected maintenance branch** — the stable v1 line (`v1.1.0`+). release-please targets this branch and `versioning: always-bump-patch` pins it to 1.x patch releases; the `@v1` module path additionally refuses any tag outside major 1 at publish. |
 
-**You are on `v1`.** Maintenance fixes only: no new definitions, no shape changes, no
-constraint tightening — a consumer pinning `opmodel.dev/core@v1` must never be broken by
-a release from this branch. Every merged fix releases the next `1.1.x` patch
-automatically. **Never merge `main` into this branch** — the v2 line's identity reshape
-must not leak into v1. The living schema is on `main`.
+**You are on `v1`.** Release 1.2.0 brought the schema of `main` onto this line once, as a
+breaking release; `docs/upgrade-1.1-to-1.2.md` says what a consumer of 1.1.0 must change.
+After 1.2.0: maintenance fixes only. No new definitions, no shape changes, no constraint
+tightening: a consumer of 1.2.0 must never be broken by a later release from this branch.
+Every merged fix releases the next `1.2.x` patch automatically. **Never merge `main` into
+this branch**: later schema work on `main` must not leak into v1. The living schema is on
+`main`.
 
 ## Repository Rules
 
@@ -53,7 +55,7 @@ must not leak into v1. The living schema is on `main`.
 - Keep changes small. Split broad requests into tiny, independently verifiable steps.
 - The schema is a published contract. A breaking change to the `core` package is a breaking change for every consumer — prefer additive evolution.
 - Never run `cue mod publish` against a live registry manually — let CI publish.
-- The CUE module is on major `@v1`, stable as of `v1.1.0` (graduated from the `v1.x-alpha.N` prerelease train). release-please runs with `versioning: always-bump-patch` in `release-please-config.json`: every releasable commit on this branch produces the next `1.1.x` patch, and no commit type — `feat!:` included — can cross the major. Breaking work belongs on `main` (the `@v2` line); see the Branch model section.
+- The CUE module is on major `@v1`, stable as of `v1.1.0` (graduated from the `v1.x-alpha.N` prerelease train). release-please runs with `versioning: always-bump-patch` in `release-please-config.json`: every releasable commit on this branch produces the next patch (`1.2.x` after release 1.2.0, which a forced version in that file made once), and no commit type — `feat!:` included — can cross the major. Breaking work belongs on `main` (the `@v2` line); see the Branch model section.
 
 ## Entrypoint
 

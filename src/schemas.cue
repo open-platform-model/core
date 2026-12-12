@@ -11,19 +11,24 @@ import (
 //// Secret Contract Type
 /////////////////////////////////////////////////////////////////
 
-// #Secret is the contract type that module authors place on
-// sensitive fields. It is a disjunction of fulfillment variants.
-// Users provide values that resolve to one of these variants.
-//
-// The $opm discriminator enables auto-discovery via CUE comprehensions.
-// The $secretName and $dataKey fields carry routing information:
+// WHY the $-fields: the $opm discriminator enables auto-discovery via CUE
+// comprehensions. The $secretName and $dataKey fields carry routing
+// information:
 //   $secretName -> K8s Secret resource name (grouping key)
 //   $dataKey    -> data key within that K8s Secret
-//
-// These are set by the author in the schema declaration.
 // Users never need to set them — CUE unification propagates them.
+
+// #Secret is the contract type that module authors place on
+// sensitive fields. It is a disjunction of fulfillment variants.
+// Users provide values that resolve to one of these variants. The
+// $secretName and $dataKey fields are set by the author in the schema
+// declaration; users never set them.
 #Secret: #SecretLiteral | #SecretK8sRef
 
+// #SecretType holds the fields every #Secret variant embeds: the $opm
+// discriminator, and the $secretName and $dataKey that route the value to a
+// Secret and a key within it. The schema author sets $secretName and
+// $dataKey; users never do.
 #SecretType: {
 	$opm:          "secret"
 	$secretName!:  #NameType
@@ -31,32 +36,33 @@ import (
 	$description?: string
 }
 
-// #SecretLiteral: user provides the actual value.
-// The transformer creates a K8s Secret with this data entry.
+// #SecretLiteral is the #Secret variant that carries the value itself. The
+// transformer creates a Kubernetes Secret holding it as one data entry.
 #SecretLiteral: {
 	#SecretType
 
 	value!: string
 }
 
-// #SecretK8sRef: points to a pre-existing K8s Secret in the cluster.
-// OPM emits no resource — the Secret already exists.
-// OPM only wires the secretKeyRef in env vars.
+// #SecretK8sRef is the #Secret variant that points to a Kubernetes Secret
+// already in the cluster. OPM emits no resource for it and only wires the
+// secretKeyRef in env vars.
 #SecretK8sRef: {
 	#SecretType
 
-	secretName!: string // pre-existing K8s Secret name
-	remoteKey!:  string // key within that K8s Secret
+	secretName!: string // name of the existing Kubernetes Secret
+	remoteKey!:  string // key within that Secret
 }
 
 /////////////////////////////////////////////////////////////////
 //// Config Schemas
 /////////////////////////////////////////////////////////////////
 
-// #SecretSchema: Secret specification for K8s Secret resources.
+// #SecretSchema: Secret specification for Kubernetes Secret resources.
 // data holds either #Secret entries (auto-discovered via #AutoSecrets) or plain
 // strings (manually defined secrets, e.g. computed config files).
-// name is auto-populated from the map key in resources/config/secret.cue.
+// name is auto-populated from the map key by the catalog resource that holds
+// the schema.
 #SecretSchema: {
 	name!:     string
 	type:      *"Opaque" | "kubernetes.io/service-account-token" | "kubernetes.io/dockercfg" | "kubernetes.io/dockerconfigjson" | "kubernetes.io/basic-auth" | "kubernetes.io/ssh-auth" | "kubernetes.io/tls" | "bootstrap.kubernetes.io/token"
@@ -65,7 +71,8 @@ import (
 }
 
 // #ConfigMapSchema: ConfigMap specification.
-// name is auto-populated from the map key in resources/config/configmap.cue.
+// name is auto-populated from the map key by the catalog resource that holds
+// the schema.
 #ConfigMapSchema: {
 	name!:     string
 	immutable: bool | *false
@@ -192,10 +199,8 @@ import (
 	out: (#GroupSecrets & {#in: _discovered}).out
 }
 
-// #DiscoverSecrets walks a resolved config (up to 10 levels deep)
-// and collects all fields whose value is a #Secret.
-//
-// The detection checks for the presence of the $opm discriminator field:
+// WHY #DiscoverSecrets detects the way it does. The detection checks for the
+// presence of the $opm discriminator field:
 //   v.$opm != _|_
 // This succeeds only when $opm is already set on the value (concrete #Secret).
 // Scalars, closed structs (e.g., #Image), and open structs without $opm
@@ -208,6 +213,11 @@ import (
 // The result is a flat map of all discovered secrets, keyed by
 // their path (e.g., "dbUser", "database/password", "auth/tokens/api").
 // The path keys are internal identifiers — grouping uses $secretName/$dataKey.
+
+// #DiscoverSecrets walks a resolved config (up to 10 levels deep)
+// and collects all fields whose value is a #Secret. The result is a flat
+// map keyed by path (e.g., "dbUser", "database/password"); the path keys are
+// internal identifiers — grouping uses $secretName/$dataKey.
 #DiscoverSecrets: {
 	X=#in: {...}
 	out: {
