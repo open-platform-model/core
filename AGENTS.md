@@ -85,6 +85,9 @@ fixture harness lives in `library`, not here.
 | `task docs:bundle:check`      | Check the docs-kit pins agree, then build and lint the docs bundle without writing `out/` |
 | `task docs:pins:check`        | Refuse a docs-kit `publish.yml` ref that names another release than `.opm-docs-version` (offline) |
 | `task cascade:wiring:check`   | Run the canonical release-cascade wiring check offline (notify shape, `.github` SHA pin, release key, caches) |
+| `task workflows:scan`         | Scan the workflows and the Dependabot config of `DIR` (default, the repository) with the pinned scanner, offline; any finding fails (needs the scanner on `PATH`) |
+| `task workflows:scan:test`    | Test `.github/zizmor.yml`, the scan and install tasks and the workflow files, offline (needs the pinned scanner on `PATH` and `yq` v4) |
+| `task workflows:scan:install` | Download the pinned scanner for linux amd64 into `DIR` and refuse an archive whose sha256 is not the pin (needs the network) |
 | `task cite-lint`              | Fail on a decision number or a lone enhancement id in a CUE comment (`enh cite-lint` at the commit CI uses; needs Go; not part of `task check`) |
 | `task tools:opm-docs`         | Install or reuse `.bin/opm-docs`, the checksum-verified docs-kit release `.opm-docs-version` names |
 | `task openspec:install`       | Install the `openspec` CLI at the version `OPENSPEC_VERSION` in `Taskfile.yml` pins (needs npm; install scripts do not run) |

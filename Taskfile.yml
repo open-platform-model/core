@@ -7,6 +7,10 @@ vars:
   # The OpenSpec CLI that the generated skills under .agents/skills/ come from.
   # The one pin: task openspec:install and the CI step both read it from here.
   OPENSPEC_VERSION: 2.1.1
+  # The one pin of the workflow scanner: its version, and the sha256 of
+  # zizmor-x86_64-unknown-linux-gnu.tar.gz of that release.
+  ZIZMOR_VERSION: 1.33.1
+  ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
 
 tasks:
   default:
@@ -252,14 +256,28 @@ tasks:
   ## Workflow scan
 
   workflows:scan:install:
-    desc: Download the pinned workflow scanner into DIR (not implemented)
+    desc: Download the pinned workflow scanner for linux amd64 into DIR, and refuse an archive whose sha256 is not the pin
+    requires:
+      vars: [DIR]
     cmds:
-      - 'echo "not implemented" >&2; exit 1'
+      - |
+        set -eu
+        name=zizmor-x86_64-unknown-linux-gnu.tar.gz
+        mkdir -p "{{.DIR}}"
+        curl -sSfL --proto '=https' --tlsv1.2 -o "{{.DIR}}/$name" \
+          "https://github.com/zizmorcore/zizmor/releases/download/v{{.ZIZMOR_VERSION}}/$name"
+        echo "{{.ZIZMOR_SHA256}}  {{.DIR}}/$name" | sha256sum -c -
+        tar -xzf "{{.DIR}}/$name" -C "{{.DIR}}" zizmor
 
   workflows:scan:
-    desc: Scan the workflows of DIR with the pinned workflow scanner (not implemented)
+    desc: Scan the workflows and the Dependabot config of DIR (default, the repository) with the pinned scanner, offline; any finding fails
+    vars:
+      DIR: '{{.DIR | default "."}}'
+    preconditions:
+      - sh: test "$(zizmor --version)" = "zizmor {{.ZIZMOR_VERSION}}"
+        msg: "zizmor is not {{.ZIZMOR_VERSION}} on PATH: run `task workflows:scan:install DIR=<a folder on PATH>` (linux amd64), or install that version"
     cmds:
-      - 'echo "not implemented" >&2; exit 1'
+      - zizmor --offline --no-progress "{{.DIR}}"
 
   workflows:scan:test:
     desc: Test .github/zizmor.yml, the scan and install tasks and the workflow files (offline)

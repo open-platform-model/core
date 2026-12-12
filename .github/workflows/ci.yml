@@ -66,6 +66,16 @@ jobs:
       - name: Verify the docs-kit pins agree
         run: task docs:pins:check
 
+      # The workflow scanner, pinned once in Taskfile.yml (ZIZMOR_VERSION and
+      # ZIZMOR_SHA256) and checked against its sha256 before it runs.
+      - name: Install the pinned workflow scanner
+        run: |
+          task workflows:scan:install DIR="$RUNNER_TEMP/zizmor"
+          echo "$RUNNER_TEMP/zizmor" >> "$GITHUB_PATH"
+
+      - name: Workflow scanner tests
+        run: task workflows:scan:test
+
       # The main specs and changes, validated by the OpenSpec CLI that
       # Taskfile.yml pins once (OPENSPEC_VERSION). npm runs no install script
       # (task openspec:install), and the job token only reads.
