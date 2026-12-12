@@ -1,0 +1,16 @@
+# Fixture of the workflow scan tests: a reusable workflow of another
+# repository of the same organisation, with the same file name as the docs-kit
+# one, called at a tag. The exception of the scanner config does not reach it,
+# so its only finding is unpinned-uses.
+name: Fixture
+
+on:
+  push:
+
+permissions: {}
+
+jobs:
+  publish:
+    permissions:
+      contents: read
+    uses: open-platform-model/library/.github/workflows/publish.yml@v0.11.0

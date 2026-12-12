@@ -1,0 +1,15 @@
+# Fixture of the workflow scan tests: the docs-kit publish workflow called at
+# a release tag. The exception of the scanner config accepts it, so the scan
+# of this tree reports nothing.
+name: Fixture
+
+on:
+  push:
+
+permissions: {}
+
+jobs:
+  docs:
+    permissions:
+      contents: read
+    uses: open-platform-model/docs-kit/.github/workflows/publish.yml@v0.11.0

@@ -1,0 +1,17 @@
+# Fixture of the workflow scan tests: a GitHub expression in a run script.
+# Its only finding is template-injection.
+name: Fixture
+
+on:
+  push:
+
+permissions: {}
+
+jobs:
+  case:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Greet the actor
+        run: echo "Hello ${{ github.actor }}"

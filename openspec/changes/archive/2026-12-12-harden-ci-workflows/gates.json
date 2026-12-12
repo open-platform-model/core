@@ -1,0 +1,24 @@
+{
+  "plan": {
+    "outcome": "reviewed",
+    "source": "autonomy",
+    "criteria": [],
+    "reason": "The run is at autonomy run, so the plan was shown to the owner with no criterion judged. The owner approved it in the Plannotator Inbox with approve and build, and left no line comment.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-12T16:09:01Z"
+  },
+  "result": {
+    "outcome": "reviewed",
+    "source": "criteria",
+    "criteria": [
+      "fix-round",
+      "report",
+      "open-finding"
+    ],
+    "reason": "Verify needed two fix rounds, both on text, and its report holds nine open leads. The build report names a stop (the build resumed after its first session ended) and one step taken without an owner answer: task check fails in a checkout folder that is not named core, for a cause older than the change. The owner reviewed the diff of the working branch in the Plannotator Inbox, with that step named first, and approved it.",
+    "result": "approve",
+    "comments": [],
+    "datetime": "2026-12-12T17:24:19Z"
+  }
+}

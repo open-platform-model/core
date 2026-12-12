@@ -1,0 +1,299 @@
+ INFO zizmor: 🌈 zizmor v1.33.1
+ INFO audit: zizmor: 🌈 completed ./.github/dependabot.yml
+ INFO audit: zizmor: 🌈 completed ./.github/workflows/branch-publish.yml
+ INFO audit: zizmor: 🌈 completed ./.github/workflows/ci.yml
+ INFO audit: zizmor: 🌈 completed ./.github/workflows/docs.yml
+ INFO audit: zizmor: 🌈 completed ./.github/workflows/release.yml
+warning[artipacked]: credential persistence through GitHub Actions artifacts
+  --> ./.github/workflows/branch-publish.yml:31:9
+   |
+31 |         - name: Clone the code
+   |  _________^
+32 | |         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+33 | |         with:
+34 | |           # branch-tag.sh reads the highest stable git tag for the current
+35 | |           # major; need full history (and tags) for that.
+36 | |           fetch-depth: 0
+   | |________________________^ does not set persist-credentials: false
+   |
+   = note: audit confidence → Low
+   = note: this finding has an auto-fix
+   = help: audit documentation → https://docs.zizmor.sh/audits/#artipacked
+
+help[template-injection]: code injection via template expansion
+  --> ./.github/workflows/branch-publish.yml:49:24
+   |
+49 |         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+   |         ---            ^^^^^^^^^^^^^^^^^^^^ may expand into attacker-controllable code
+   |         |
+   |         this run block
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#template-injection
+
+error[template-injection]: code injection via template expansion
+  --> ./.github/workflows/branch-publish.yml:49:79
+   |
+49 |         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+   |         --- this run block                                                    ^^^^^^^^^^^^ may expand into attacker-controllable code
+   |
+   = note: audit confidence → High
+   = note: this finding has an auto-fix
+   = help: audit documentation → https://docs.zizmor.sh/audits/#template-injection
+
+help[undocumented-permissions]: permissions without explanatory comments
+  --> ./.github/workflows/branch-publish.yml:29:7
+   |
+29 |       packages: write
+   |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#undocumented-permissions
+
+help[concurrency-limits]: insufficient job-level concurrency limits
+  --> ./.github/workflows/branch-publish.yml:3:1
+   |
+ 3 | / on:
+ 4 | |   push:
+ 5 | |     branches-ignore:
+ 6 | |       - main
+...  |
+11 | |       - deps/cascade
+12 | |       - 'dependabot/**'
+   | |_______________________^ workflow is missing concurrency setting
+...
+23 |       name: Publish opmodel.dev/core (dev tag)
+   |       ---------------------------------------- job affected by missing workflow concurrency
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#concurrency-limits
+
+warning[artipacked]: credential persistence through GitHub Actions artifacts
+  --> ./.github/workflows/ci.yml:22:9
+   |
+22 |         - name: Clone the code
+   |  _________^
+23 | |         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+24 | |         with:
+25 | |           # The SPEC.md co-update gate diffs origin/<base>...HEAD (triple-dot),
+26 | |           # which needs the merge base in the local repo. Default fetch-depth: 1
+27 | |           # leaves both refs as single isolated commits and the diff exits 128.
+28 | |           fetch-depth: 0
+   | |________________________^ does not set persist-credentials: false
+   |
+   = note: audit confidence → Low
+   = note: this finding has an auto-fix
+   = help: audit documentation → https://docs.zizmor.sh/audits/#artipacked
+
+help[concurrency-limits]: insufficient job-level concurrency limits
+  --> ./.github/workflows/ci.yml:3:1
+   |
+ 3 | / on:
+ 4 | |   push:
+ 5 | |     branches: [main]
+ 6 | |   pull_request:
+...  |
+ 9 | |   # protected main branch needs this route.
+10 | |   workflow_dispatch:
+   | |____________________^ workflow is missing concurrency setting
+...
+16 |       name: Validate schema
+   |       --------------------- job affected by missing workflow concurrency
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#concurrency-limits
+
+error[unpinned-uses]: unpinned action reference
+  --> ./.github/workflows/docs.yml:66:11
+   |
+66 |     uses: open-platform-model/docs-kit/.github/workflows/publish.yml@v0.11.0
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses
+
+error[unpinned-uses]: unpinned action reference
+  --> ./.github/workflows/docs.yml:77:11
+   |
+77 |     uses: open-platform-model/docs-kit/.github/workflows/publish.yml@v0.11.0
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses
+
+error[unpinned-uses]: unpinned action reference
+  --> ./.github/workflows/docs.yml:88:11
+   |
+88 |     uses: open-platform-model/docs-kit/.github/workflows/publish.yml@v0.11.0
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses
+
+help[undocumented-permissions]: permissions without explanatory comments
+  --> ./.github/workflows/docs.yml:65:7
+   |
+65 |       packages: read
+   |       ^^^^^^^^^^^^^^ needs an explanatory comment
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#undocumented-permissions
+
+help[undocumented-permissions]: permissions without explanatory comments
+  --> ./.github/workflows/docs.yml:75:7
+   |
+75 |       packages: write
+   |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+76 |       id-token: write
+   |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#undocumented-permissions
+
+help[undocumented-permissions]: permissions without explanatory comments
+  --> ./.github/workflows/docs.yml:86:7
+   |
+86 |       packages: write
+   |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+87 |       id-token: write
+   |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#undocumented-permissions
+
+warning[artipacked]: credential persistence through GitHub Actions artifacts
+  --> ./.github/workflows/release.yml:79:9
+   |
+79 |         - name: Clone the released tag
+   |  _________^
+80 | |         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+81 | |         with:
+82 | |           ref: ${{ needs.release-please.outputs.tag_name }}
+...  |
+86 | |       # release the next version. Exit 2 (registry state unknown): nothing was
+87 | |       # pushed, re-run the job.
+   | |_______________________________^ does not set persist-credentials: false
+   |
+   = note: audit confidence → Low
+   = note: this finding has an auto-fix
+   = help: audit documentation → https://docs.zizmor.sh/audits/#artipacked
+
+help[template-injection]: code injection via template expansion
+  --> ./.github/workflows/release.yml:62:25
+   |
+60 |         run: |
+   |         --- this run block
+61 |           gh workflow run ci.yml \
+62 |             --repo "${{ github.repository }}" \
+   |                         ^^^^^^^^^^^^^^^^^ may expand into attacker-controllable code
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#template-injection
+
+help[template-injection]: code injection via template expansion
+  --> ./.github/workflows/release.yml:99:24
+   |
+99 |         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+   |         ---            ^^^^^^^^^^^^^^^^^^^^ may expand into attacker-controllable code
+   |         |
+   |         this run block
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#template-injection
+
+error[template-injection]: code injection via template expansion
+  --> ./.github/workflows/release.yml:99:79
+   |
+99 |         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+   |         --- this run block                                                    ^^^^^^^^^^^^ may expand into attacker-controllable code
+   |
+   = note: audit confidence → High
+   = note: this finding has an auto-fix
+   = help: audit documentation → https://docs.zizmor.sh/audits/#template-injection
+
+info[template-injection]: code injection via template expansion
+   --> ./.github/workflows/release.yml:106:25
+    |
+103 |         run: |
+    |         --- this run block
+...
+106 |           VERSION="v${{ needs.release-please.outputs.version }}"
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ may expand into attacker-controllable code
+    |
+    = note: audit confidence → Low
+    = note: this finding has an auto-fix
+    = help: audit documentation → https://docs.zizmor.sh/audits/#template-injection
+
+error[unpinned-uses]: unpinned action reference
+   --> ./.github/workflows/release.yml:134:11
+    |
+134 |     uses: open-platform-model/docs-kit/.github/workflows/publish.yml@v0.11.0
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ action is not pinned to a hash (required by blanket policy)
+    |
+    = note: audit confidence → High
+    = help: audit documentation → https://docs.zizmor.sh/audits/#unpinned-uses
+
+help[undocumented-permissions]: permissions without explanatory comments
+  --> ./.github/workflows/release.yml:26:7
+   |
+26 |       actions: write
+   |       ^^^^^^^^^^^^^^ needs an explanatory comment
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#undocumented-permissions
+
+help[undocumented-permissions]: permissions without explanatory comments
+  --> ./.github/workflows/release.yml:73:7
+   |
+73 |       packages: write
+   |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#undocumented-permissions
+
+help[undocumented-permissions]: permissions without explanatory comments
+   --> ./.github/workflows/release.yml:129:7
+    |
+129 |       packages: write
+    |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+130 |       id-token: write
+    |       ^^^^^^^^^^^^^^^ needs an explanatory comment
+    |
+    = note: audit confidence → High
+    = help: audit documentation → https://docs.zizmor.sh/audits/#undocumented-permissions
+
+help[concurrency-limits]: insufficient job-level concurrency limits
+   --> ./.github/workflows/release.yml:3:1
+    |
+  3 | / on:
+  4 | |   push:
+  5 | |     branches:
+  6 | |       - main
+  7 | |
+  8 | | # Each job grants exactly what its steps use; a job added without its own
+  9 | | # block gets nothing.
+    | |_____________________^ workflow is missing concurrency setting
+...
+ 19 |       name: Release Please
+    |       -------------------- job affected by missing workflow concurrency
+...
+ 67 |       name: Publish opmodel.dev/core
+    |       ------------------------------ job affected by missing workflow concurrency
+...
+143 |       name: Notify downstream
+    |       ----------------------- job affected by missing workflow concurrency
+    |
+    = note: audit confidence → High
+    = help: audit documentation → https://docs.zizmor.sh/audits/#concurrency-limits
+
+error[github-app]: dangerous use of GitHub App tokens
+  --> ./.github/workflows/release.yml:38:15
+   |
+38 |         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ app token inherits blanket installation permissions
+   |
+   = note: audit confidence → High
+   = tip: specify at least one `permission-<name>` input to limit the token's permissions
+   = help: audit documentation → https://docs.zizmor.sh/audits/#github-app
+
+24 findings (6 unsafe fixes): 1 informational, 13 low, 3 medium, 7 high

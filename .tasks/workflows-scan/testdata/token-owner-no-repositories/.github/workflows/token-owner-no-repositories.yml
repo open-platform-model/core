@@ -1,0 +1,23 @@
+# Fixture of the workflow scan tests: an App token step that names its owner
+# and a permission and no repository. Its only finding is github-app: the
+# token action is pinned by a commit SHA.
+name: Fixture
+
+on:
+  push:
+
+permissions: {}
+
+jobs:
+  case:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Mint an App token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-contents: read

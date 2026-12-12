@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Stand-in for curl in the install tests of the workflow scan. It fetches
+# nothing: it records its arguments in the file $STANDIN_CURL_LOG and writes
+# the prepared archive $STANDIN_CURL_ARCHIVE to the file of -o (or --output),
+# or to stdout when no output file is named.
+set -euo pipefail
+
+printf '%s\n' "$*" >>"${STANDIN_CURL_LOG:?}"
+
+out=""
+while (($#)); do
+	case "$1" in
+	-o | --output)
+		out="$2"
+		shift 2
+		;;
+	--output=*)
+		out="${1#--output=}"
+		shift
+		;;
+	--*)
+		shift
+		;;
+	-*o)
+		# A cluster of short flags that ends in o, such as -sSfLo <file>.
+		out="$2"
+		shift 2
+		;;
+	*)
+		shift
+		;;
+	esac
+done
+
+if [[ -n "$out" ]]; then
+	cp "${STANDIN_CURL_ARCHIVE:?}" "$out"
+else
+	cat "${STANDIN_CURL_ARCHIVE:?}"
+fi

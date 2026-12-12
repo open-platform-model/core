@@ -1,0 +1,121 @@
+diff --git a/.github/workflows/branch-publish.yml b/.github/workflows/branch-publish.yml
+index 21f9686..077a71b 100644
+--- a/.github/workflows/branch-publish.yml
++++ b/.github/workflows/branch-publish.yml
+@@ -34,6 +34,7 @@ jobs:
+           # branch-tag.sh reads the highest stable git tag for the current
+           # major; need full history (and tags) for that.
+           fetch-depth: 0
++          persist-credentials: false
+ 
+       - name: Setup CUE
+         uses: cue-lang/setup-cue@b0e30e540a2dae47304ebf16586a5b2db023b61c # v2.0.0
+@@ -43,10 +44,13 @@ jobs:
+       - name: Install Task
+         uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+         with:
+-          version: 3.x
++          version: 3.55.0
+ 
+       - name: Login to GHCR
+-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
++        env:
++          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++          REGISTRY_USER: ${{ github.actor }}
++        run: echo "${REGISTRY_TOKEN}" | docker login ghcr.io -u "${REGISTRY_USER}" --password-stdin
+ 
+       - name: Publish branch tag
+         run: task publish:branch
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index f876451..19154d3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -26,6 +26,7 @@ jobs:
+           # which needs the merge base in the local repo. Default fetch-depth: 1
+           # leaves both refs as single isolated commits and the diff exits 128.
+           fetch-depth: 0
++          persist-credentials: false
+ 
+       - name: Setup CUE
+         uses: cue-lang/setup-cue@b0e30e540a2dae47304ebf16586a5b2db023b61c # v2.0.0
+@@ -35,7 +36,7 @@ jobs:
+       - name: Install Task
+         uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+         with:
+-          version: 3.x
++          version: 3.55.0
+ 
+       # The canonical check (a byte-identical copy from .github at the pinned
+       # SHA), plus the API check that the SHA is on .github main.
+@@ -66,6 +67,17 @@ jobs:
+       - name: Verify the docs-kit pins agree
+         run: task docs:pins:check
+ 
++      - name: Install the pinned workflow scanner
++        run: |
++          task workflows:scan:install DIR="$RUNNER_TEMP/zizmor"
++          echo "$RUNNER_TEMP/zizmor" >> "$GITHUB_PATH"
++
++      - name: Workflow scanner tests
++        run: task workflows:scan:test
++
++      - name: Scan the workflows
++        run: task workflows:scan
++
+       # The main specs and changes, validated by the OpenSpec CLI that
+       # Taskfile.yml pins once (OPENSPEC_VERSION). npm runs no install script
+       # (task openspec:install), and the job token only reads.
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 108296c..158ff58 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -39,6 +39,10 @@ jobs:
+         with:
+           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
++          owner: ${{ github.repository_owner }}
++          repositories: ${{ github.event.repository.name }}
++          permission-contents: write
++          permission-pull-requests: write
+ 
+       - name: Run release-please
+         id: release
+@@ -59,7 +63,7 @@ jobs:
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+         run: |
+           gh workflow run ci.yml \
+-            --repo "${{ github.repository }}" \
++            --repo "${GITHUB_REPOSITORY}" \
+             --ref "release-please--branches--main--components--core" \
+             || echo "no open release branch - nothing to trigger"
+ 
+@@ -80,6 +84,7 @@ jobs:
+         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           ref: ${{ needs.release-please.outputs.tag_name }}
++          persist-credentials: false
+ 
+       # A published version always names the bytes first pushed under it, and
+       # `cue mod publish` overwrites without asking. Exit 1 (already published):
+@@ -96,14 +101,18 @@ jobs:
+           version: ${{ env.CUE_VERSION }}
+ 
+       - name: Login to GHCR
+-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
++        env:
++          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++          REGISTRY_USER: ${{ github.actor }}
++        run: echo "${REGISTRY_TOKEN}" | docker login ghcr.io -u "${REGISTRY_USER}" --password-stdin
+ 
+       - name: Publish CUE module
+         working-directory: src
++        env:
++          # version output is X.Y.Z or X.Y.Z-<type>.N, e.g. 2.0.0-beta.1 (no leading v).
++          VERSION: v${{ needs.release-please.outputs.version }}
+         run: |
+           set -euo pipefail
+-          # version output is X.Y.Z or X.Y.Z-<type>.N, e.g. 2.0.0-beta.1 (no leading v).
+-          VERSION="v${{ needs.release-please.outputs.version }}"
+           echo "Publishing opmodel.dev/core@v2 at ${VERSION}"
+           cue vet ./...
+           cue mod publish "${VERSION}"

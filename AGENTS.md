@@ -85,12 +85,15 @@ fixture harness lives in `library`, not here.
 | `task docs:bundle:check`      | Check the docs-kit pins agree, then build and lint the docs bundle without writing `out/` |
 | `task docs:pins:check`        | Refuse a docs-kit `publish.yml` ref that names another release than `.opm-docs-version` (offline) |
 | `task cascade:wiring:check`   | Run the canonical release-cascade wiring check offline (notify shape, `.github` SHA pin, release key, caches) |
+| `task workflows:scan`         | Scan the workflows and the Dependabot config of `DIR` (default, the repository) with the pinned scanner, offline; any finding fails (needs the scanner on `PATH`) |
+| `task workflows:scan:test`    | Test `.github/zizmor.yml`, the scan and install tasks and the workflow files, offline (needs the pinned scanner on `PATH` and `yq` v4) |
+| `task workflows:scan:install` | Download the pinned scanner for linux amd64 into `DIR` and refuse an archive whose sha256 is not the pin (needs the network) |
 | `task cite-lint`              | Fail on a decision number or a lone enhancement id in a CUE comment (`enh cite-lint` at the commit CI uses; needs Go; not part of `task check`) |
 | `task tools:opm-docs`         | Install or reuse `.bin/opm-docs`, the checksum-verified docs-kit release `.opm-docs-version` names |
 | `task openspec:install`       | Install the `openspec` CLI at the version `OPENSPEC_VERSION` in `Taskfile.yml` pins (needs npm; install scripts do not run) |
 | `task openspec:check`         | Run `openspec validate --all --strict` with the pinned CLI; strict mode fails on the long-requirement warning |
-| `task check`                  | fmt check + vet + INDEX freshness + SPEC inventory + doc-comment limit + docs bundle check + cascade wiring check + openspec check |
-| `task check:base`             | `task check` without the openspec check; `task publish:branch` runs this one, so the publish job runs no npm code |
+| `task check`                  | fmt check + vet + INDEX freshness + SPEC inventory + doc-comment limit + docs bundle check + cascade wiring check + openspec check + workflow scanner tests + workflow scan (needs the pinned scanner on `PATH`) |
+| `task check:base`             | `task check` without the openspec check and without the scanner tests and the scan; `task publish:branch` runs this one, so the publish job runs no npm code and needs no scanner |
 | `task check:commit`           | fmt check + schema vet (no pins) + openspec check; runs before every commit except a tests commit |
 
 For raw `cue` outside `task`, export `CUE_REGISTRY` and `OPM_REGISTRY` as the workspace registry

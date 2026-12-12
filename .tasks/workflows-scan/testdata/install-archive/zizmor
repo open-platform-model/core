@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stand-in for the scanner binary: the install tests of the workflow scan pack
+# this file into the archive that the stand-in for curl hands over.
+echo "zizmor stand-in from the install tests"

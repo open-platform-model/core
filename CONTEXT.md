@@ -11,6 +11,7 @@ Router only. Facts and rules are in `AGENTS.md`.
 | Choose a commit type, or write a breaking change | `references/commit-types.md` | `references/versioning-beta.md` |
 | Release, beta policy, GA, `Release-As` | `references/versioning-beta.md` | `references/release-publishing.md` |
 | A failed publish, a cascade notify or the wiring check | `references/release-publishing.md` | `RELEASING.md` at the workspace root |
+| A red workflow scan step, a workflow edit, a scanner exception or a move of the scanner version | `references/workflow-scan.md` | `.github/zizmor.yml`, `Taskfile.yml` |
 | Add a definition to a docs page, or fix a released page | `references/docs-bundle.md` | `docs-kit.cue` |
 | Change a site page | `docs/site/` | `STYLE.md` at the workspace root |
 | Run, format or vet | `Taskfile.yml` | `AGENTS.md` |
