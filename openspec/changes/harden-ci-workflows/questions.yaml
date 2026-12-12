@@ -1,0 +1,889 @@
+idea: "Harden the CI workflows of core on main before 1.0.0: fix the open scanner findings, and run the workflow scanner as a check on every pull request"
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "Guess: on today's main the scanner at its default level reports findings beyond the October list of core"
+    mark: false
+    source: "evidence/01-scanner-run"
+    read_at: "e348efd"
+  - id: "c2"
+    claim: "Guess: the default level of the scanner has no audit that reports an App token step with no repository and no permission named"
+    mark: false
+    source: "evidence/01-scanner-run"
+    read_at: "e348efd"
+  - id: "c3"
+    claim: "Guess: core has a written rule on how a CI tool is installed (pinned and checksum-verified), which decides the install form of the scanner"
+    mark: false
+    source: "openspec/specs/workflow-security/spec.md:4"
+    read_at: "e348efd"
+  - id: "c4"
+    claim: "Guess: the sha256 of the release file zizmor-x86_64-unknown-linux-gnu.tar.gz of zizmor 1.33.1 is 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
+    mark: true
+    source: "evidence/03-library-check-zizmor"
+    read_at: "e348efd"
+  - id: "c5"
+    claim: "Guess: the main branch of core requires one check, Validate schema, and no other"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "e348efd"
+  - id: "c6"
+    claim: "Guess: the cascade wiring check of core stays green when the key job gains inputs on its App token step and the other jobs gain persist-credentials false and env lines"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "e348efd"
+  - id: "c7"
+    claim: "Guess: a scan of the repo root reads no workflow file under a nested testdata tree, so fixture trees can live in the repo"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "e348efd"
+  - id: "c8"
+    claim: "The App token step of release.yml names a client id and a private key, and no repository and no permission"
+    mark: true
+    source: ".github/workflows/release.yml:36"
+    read_at: "e348efd"
+  - id: "c9"
+    claim: "Four run scripts hold a GitHub expression: release.yml lines 62, 99 and 106, and branch-publish.yml line 49"
+    mark: true
+    source: ".github/workflows/release.yml:99"
+    read_at: "e348efd"
+  - id: "c10"
+    claim: "Three checkouts set no persist-credentials: release.yml line 80, branch-publish.yml line 32 and ci.yml line 23"
+    mark: true
+    source: ".github/workflows/ci.yml:23"
+    read_at: "e348efd"
+  - id: "c11"
+    claim: "The Task version is the range 3.x in ci.yml line 38 and in branch-publish.yml line 46"
+    mark: true
+    source: ".github/workflows/ci.yml:38"
+    read_at: "e348efd"
+  - id: "c12"
+    claim: "The docs-kit publish workflow is called by the tag v0.11.0 in docs.yml lines 66, 77 and 88 and in release.yml line 134"
+    mark: true
+    source: ".github/workflows/docs.yml:66"
+    read_at: "e348efd"
+  - id: "c13"
+    claim: "A spec of core says that every docs-kit publish.yml ref names the release tag, never a SHA"
+    mark: true
+    source: "openspec/specs/docs-bundle/spec.md:52"
+    read_at: "e348efd"
+  - id: "c14"
+    claim: "A spec of core says that every step before the wiring step of the CI job is an action at a full SHA, and that the env of the CI workflow and job holds only CUE_, OPM_, REGISTRY and IMAGE_NAME names"
+    mark: true
+    source: "openspec/specs/release-cascade/spec.md:191"
+    read_at: "e348efd"
+  - id: "c15"
+    claim: "The test command of core is task vet, and its test file patterns hold only src/pins"
+    mark: true
+    source: "i2c.yaml:19"
+    read_at: "e348efd"
+  - id: "c16"
+    claim: "The check task of core runs check:base and the openspec check, and the branch publish job runs check:base"
+    mark: true
+    source: "Taskfile.yml:258"
+    read_at: "e348efd"
+  - id: "c17"
+    claim: "No workflow of core runs on pull_request_target, and the one Dependabot entry has a cooldown of seven days"
+    mark: true
+    source: ".github/dependabot.yml:9"
+    read_at: "e348efd"
+  - id: "c18"
+    claim: "The release workflow of library names the repository and two permissions on its App token step, and four library releases ran with that token"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "e348efd"
+  - id: "c19"
+    claim: "The range 3.x of Task resolves to 3.55.0 in the last green CI run on main"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "e348efd"
+  - id: "c20"
+    claim: "With the config, the fixes and the scan steps on a copy of the tree, the scan reports nothing, and the wiring check and the docs-kit pin check pass"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "e348efd"
+  - id: "c21"
+    claim: "The scanner reports an App token step with no permission input, and one with an owner and no repository"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "e348efd"
+  - id: "c22"
+    claim: "The specs of core hold no requirement on persist-credentials, on expressions in run scripts, on the scope of the release App token, or on a workflow scanner"
+    mark: true
+    source: "openspec/specs/workflow-security/spec.md:4"
+    read_at: "e348efd"
+critical:
+  - behaviour: "The workflow scanner runs in the required job of every pull request and a finding fails it"
+    criterion: "security"
+    why: "It decides whether a workflow that can hold a write token or a secret merges with a known unsafe form."
+    by: "agent"
+    at: "2026-12-12T15:28:11Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "Every scanner exception stands in one config file with its reason"
+    criterion: "security"
+    why: "An exception that is wider than written lets an unpinned action run with the rights of a publishing job."
+    by: "agent"
+    at: "2026-12-12T15:28:11Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "The release App token is limited to this repository and to two permissions"
+    criterion: "security"
+    why: "The token is the strongest credential of the repo: it decides what a step of the release job can change, and in which repositories."
+    by: "agent"
+    at: "2026-12-12T15:28:12Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "No run script of a workflow holds a GitHub expression"
+    criterion: "security"
+    why: "A value that is pasted into a script is run as code, in jobs that hold the registry token or the release token."
+    by: "agent"
+    at: "2026-12-12T15:28:12Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "No checkout keeps its credential"
+    criterion: "security"
+    why: "A kept credential lets every later step of a job, and every tool it runs, act with the token of the job."
+    by: "agent"
+    at: "2026-12-12T15:28:12Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+  - behaviour: "Task is installed at one exact version"
+    criterion: "security"
+    why: "The version decides which binary runs in the branch publish job, which holds a token that can write packages."
+    by: "agent"
+    at: "2026-12-12T15:28:12Z"
+    dropped_by: null
+    dropped_why: null
+    dropped_at: null
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T15:22:16Z"
+    question: "Which findings of the workflow scanner are fixed before 1.0.0?"
+    background: "A scan of the CI workflows in October listed weaknesses in six repos. The October release design fixed only those on the release path before the stable tags."
+    options:
+      a: "Every scanner finding, in one change for each repo"
+      b: "Only the findings on the release path"
+    pros:
+      a: "No known finding ships in 1.0.0"
+      b: "Less work before the tags"
+    cons:
+      a: "Six more changes before the tags"
+      b: "Known findings ship in 1.0.0"
+    recommended: "a"
+    reason: "A stable release with known findings on its CI is hard to defend."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One hardening change in core, with a spec delta in workflow-security"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner, on 2026-12-11, in the thread of the road to 1.0.0: \"I would also do the hardening pass.\""
+      by: "owner"
+      rule: null
+      at: "2026-12-12T15:22:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T15:22:16Z"
+    question: "How is the docs-kit publish workflow pinned?"
+    background: "Every action is pinned by a full commit SHA, except the docs-kit publish workflow, which is pinned by release tag. The scanner reports a tag pin as a finding."
+    options:
+      a: "It stays pinned by release tag, and the scanner exception is recorded"
+      b: "It moves to a commit SHA like every other action"
+    pros:
+      a: "The signing certificate of a docs bundle keeps naming a release tag, which the site trusts"
+      b: "No exception"
+    cons:
+      a: "One recorded exception to the pin rule"
+      b: "The site would no longer trust the signed bundle"
+    recommended: "a"
+    reason: "The org ruleset refuses a moved tag, so the tag is a fixed ref."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One pin policy for the docs-kit repository in the scanner config"
+    answer:
+      choice: "a"
+      text: null
+      why: "The owner, on 2026-12-11: \"I believe we have immutable tags configured in github, which should garantuee this\""
+      by: "owner"
+      rule: null
+      at: "2026-12-12T15:22:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T15:22:16Z"
+    question: "Do the hardening changes add a workflow scanner to CI?"
+    background: "No repo runs a workflow scanner today. The findings came from scanner runs by hand in October."
+    options:
+      a: "Fixes only"
+      b: "Fixes, and the scanner as a check on every pull request"
+    pros:
+      a: "The smallest change, and no new tool"
+      b: "A new finding fails the pull request"
+    cons:
+      a: "Nothing stops a finding from coming back"
+      b: "One more tool, pinned at an exact version, in six repos"
+    recommended: "b"
+    reason: "A fix that no check holds comes back, and the exception for the docs workflow pin needs a place that a tool reads."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "The required check of core fails on a new finding"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A fix that no check holds comes back, and the exception for the docs workflow pin needs a place that a tool reads."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T15:22:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T15:22:16Z"
+    question: "What happens to each of the eleven findings that the scanner reports in core?"
+    options:
+      a: "Fix seven and except the four docs-kit tag pins: the App token names its repository and its permissions, the three scripts read their values from the environment, and the three checkouts drop their credential"
+      b: "Fix the seven and move the docs-kit workflow to a commit SHA"
+    cons:
+      b: "The owner decided that the docs-kit workflow stays pinned by tag, and a spec of core says that its ref is never a SHA"
+    recommended: "a"
+    reason: "The owner decided the docs-kit pin. Each of the other seven has a plain fix that changes no behaviour of a release."
+    predicted_answer: null
+    predicted_outcome: "The scan of the repo reports no finding"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:16Z"
+    thoughts: null
+    evidence: "evidence/01-scanner-run"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T15:22:16Z"
+    question: "What happens to the three weaknesses of the October list that the default level of the scanner does not report?"
+    options:
+      a: "Fix all three in this change, and hold each fix with a test that reads the workflow files"
+      b: "Fix only what the scanner reports"
+    cons:
+      b: "The token and the repository name stay in script text, and the Task version stays a range, although the October list of core names them"
+    recommended: "a"
+    reason: "They are the same weaknesses as the reported ones, in the same lines or the next ones, and the owner asked for every finding of the list."
+    predicted_answer: null
+    predicted_outcome: "No run script of a core workflow holds a GitHub expression, and both Task steps name one exact version"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:16Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T15:22:17Z"
+    question: "How strict is the scan that gates a pull request?"
+    options:
+      a: "The default level, offline, and any finding fails"
+      b: "The pedantic level"
+      c: "The default level with the online audits"
+    cons:
+      b: "It adds findings on permission comments and concurrency groups, which the list of the owner does not name"
+      c: "A required job would then fail on a GitHub API error, or on an advisory of that day, in a pull request that changed no workflow"
+    recommended: "a"
+    reason: "The default level gives the findings of the list, and an offline run gives the same result on the same tree."
+    predicted_answer: null
+    predicted_outcome: "task workflows:scan exits 0 on the fixed tree with no network"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:17Z"
+    thoughts: null
+    evidence: "evidence/01-scanner-run"
+    leads_to: "none"
+    doubt: "An offline scan at the default level does not see an action with a known vulnerability, and it does not see a token or the repository name in a run script; only the tests of this change hold those two."
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T15:27:54Z"
+    question: "Which scanner runs, and how does CI get it?"
+    options:
+      a: "zizmor 1.33.1, as its release binary for linux amd64, downloaded by a task and checked against a sha256 in Taskfile.yml before it is extracted"
+      b: "The action of the scanner project, pinned by a commit SHA"
+    cons:
+      b: "The scan would then have no local task, its tests could not run it on fixture trees, and one more action would run in the required job"
+    recommended: "a"
+    reason: "It is the form of the other five repos, and it follows the custom of core: one pin in the Taskfile and a checksum before a tool runs."
+    predicted_answer: null
+    predicted_outcome: "Three tasks in Taskfile.yml: workflows:scan:install, workflows:scan and workflows:scan:test"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:54Z"
+    thoughts: null
+    evidence: "evidence/03-library-check-zizmor"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T15:27:54Z"
+    question: "Where in CI does the scan run?"
+    options:
+      a: "As steps of the required job Validate schema, after the docs-kit pin check"
+      b: "As a job of its own in ci.yml"
+      c: "As a workflow of its own"
+    cons:
+      b: "The job would not be required, so a red scan would not stop a merge until the owner adds the check to the ruleset"
+      c: "The same, and one more workflow file to keep hardened"
+    recommended: "a"
+    reason: "A step of the one required check blocks a merge from the first day, with no change of the ruleset."
+    predicted_answer: null
+    predicted_outcome: "Three steps in the job ci: install the scanner, run its tests, scan the repository"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:54Z"
+    thoughts: null
+    evidence: "evidence/04-outside-facts"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-12T15:27:55Z"
+    question: "Which local check tasks run the scan?"
+    options:
+      a: "Only task check: it runs the scanner tests and the scan"
+      b: "check:base too"
+      c: "No aggregate task"
+    cons:
+      b: "The branch publish job would then download and run the scanner with a token that can write packages"
+      c: "A finding would show first in CI, after the push"
+    recommended: "a"
+    reason: "The check before a pull request should show what CI will show, and the job with the write token should run no more code than today."
+    predicted_answer: null
+    predicted_outcome: "task check needs the pinned scanner on PATH"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T15:27:55Z"
+    question: "How is the docs-kit tag pin excepted?"
+    options:
+      a: "A pin policy for the docs-kit repository only: a ref is enough there, and every other action needs a full commit SHA"
+      b: "An ignore of the pin audit for docs.yml and release.yml"
+      c: "An ignore comment on each of the four lines"
+    cons:
+      b: "The ignore goes by file, so any other action at a tag in those two files would pass too"
+      c: "The exceptions would then stand in the workflows, and the six repos keep every exception in one config file"
+    recommended: "a"
+    reason: "It excepts exactly what the owner decided, the docs-kit repository, and nothing else."
+    predicted_answer: null
+    predicted_outcome: ".github/zizmor.yml holds one rule, with its reason in a comment"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:55Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: "The policy accepts any ref of the docs-kit repository, a branch included; only the docs pin check holds the ref to a release tag."
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-12T15:27:55Z"
+    question: "How do the tests of this change count as tests in a build of core?"
+    options:
+      a: "The first slice adds the script and its fixture trees to the test file patterns of i2c.yaml, the test command stays task vet, and the tests of this change run with task workflows:scan:test"
+      b: "A new task test runs task vet and the scanner tests, and becomes the test command"
+      c: "Leave i2c.yaml as it is"
+    cons:
+      b: "Every later build of a schema change would then need the scanner on PATH"
+      c: "The build would count no file of this change as a test file, so nothing would lock the tests against the code writer"
+    recommended: "a"
+    reason: "The lock is what protects the tests, and it needs only the patterns. The scanner tests still run in CI on every pull request."
+    predicted_answer: null
+    predicted_outcome: "i2c.yaml gains two patterns: .tasks/workflows-scan-test.sh and .tasks/workflows-scan/testdata/**"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The build reads the test file patterns before the first slice, so a build that does not read i2c.yaml again after the tests commit of the first slice counts no test file of this change."
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q8"
+    replaces: null
+    asked: "2026-12-12T15:27:55Z"
+    question: "Test seam of the workflow scan: where do its tests go?"
+    options:
+      a: "Through task workflows:scan, on fixture trees and on the repository, with the real scanner at the pinned version and no network"
+    cons: null
+    recommended: "a"
+    reason: "It catches a rule that stops refusing, an exception that stops holding, and a finding in the repository. It misses the audits that need the GitHub API and the stricter levels."
+    predicted_answer: null
+    predicted_outcome: "A shell test script with one fixture tree for each case"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:55Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q7"
+    replaces: null
+    asked: "2026-12-12T15:27:55Z"
+    question: "Test seam of the scanner install: where do its tests go?"
+    options:
+      a: "Through task workflows:scan:install, with a stand-in for curl that hands over a prepared archive"
+    cons: null
+    recommended: "a"
+    reason: "It catches an archive that differs from the pin and is still extracted. It misses that the real download works, which the install step of every CI run shows."
+    predicted_answer: null
+    predicted_outcome: "Two install cases in the test script"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:55Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T15:27:56Z"
+    question: "Test seam of the workflow and config files: where do their tests go?"
+    options:
+      a: "The files themselves, read as YAML by the test script"
+    cons: null
+    recommended: "a"
+    reason: "It catches a removed scan step, a value back in a run script, a Task range, a checkout without the setting, and a changed input of the token step. It misses that GitHub runs the files as written."
+    predicted_answer: null
+    predicted_outcome: "Shape cases in the test script, with the yq that the wiring check already needs"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T15:27:56Z"
+    question: "Test seam of what GitHub runs: where do its tests go?"
+    options:
+      a: "Not proven by a test: the pull request of this change shows the CI job and the branch publish in a real run, and the first push to main after the merge shows the release job"
+      b: "A rehearsal of a release in a scratch repository with the same App"
+    cons:
+      b: "It needs a new repository under the org rulesets and an install of the release App there, and four releases of library already ran with the same inputs on the same action"
+    recommended: "a"
+    reason: "No test of the repo can start a workflow, and the same token inputs already work in library."
+    predicted_answer: null
+    predicted_outcome: "A row of the seam map that names what stays unproven until the first run"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:56Z"
+    thoughts: null
+    evidence: "evidence/04-outside-facts"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T15:27:56Z"
+    question: "What does a caller of the scan use, and how does it tell a finding from a missing scanner?"
+    options:
+      a: "task workflows:scan with an optional DIR. It fails with the output of the scanner on a finding, and it fails before the scan, with a message that names the install task, when the scanner on PATH is not the pinned version"
+      b: "A script under .tasks that wraps the scanner"
+    cons:
+      b: "One more file with the command line in it, where three lines of the Taskfile are enough"
+    recommended: "a"
+    reason: "It is the form of the other repos, and the two errors read differently: one shows findings with their audit and line, the other names the install task."
+    predicted_answer: null
+    predicted_outcome: "The same three task names as in library"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:56Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T15:27:56Z"
+    question: "Which inputs does the release App token step name?"
+    options:
+      a: "The owner, this repository, and the two permissions contents: write and pull-requests: write, the form that library uses"
+      b: "Only the two permissions, with no owner and no repository"
+    cons:
+      b: "The limit to this repository would then rest on a default of the action that no line of the workflow shows"
+    recommended: "a"
+    reason: "The same action, App and release tool already cut four library releases with exactly these inputs, and a reader sees the limit in the file."
+    predicted_answer: null
+    predicted_outcome: "Four more lines under the with of the token step in release.yml"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:56Z"
+    thoughts: null
+    evidence: "evidence/04-outside-facts"
+    leads_to: "none"
+    doubt: "No release of core has run with the limited token: if release-please in core needs a permission that the library releases did not, the release job fails on the first push to main after the merge."
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T15:27:56Z"
+    question: "How does a run script get a value that it took from a GitHub expression?"
+    options:
+      a: "From an env block of its own step, read as a quoted shell variable; the repository name comes from GITHUB_REPOSITORY, which the runner sets"
+      b: "From an env block of the workflow"
+    cons:
+      b: "The wiring check allows only CUE_VERSION and CUE_REGISTRY in the workflow env of release.yml, and a token there would reach every step of every job"
+    recommended: "a"
+    reason: "A value in the env of one step reaches only that step, and the shell never reads it as code."
+    predicted_answer: null
+    predicted_outcome: "No run script of a core workflow holds an expression"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:56Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T15:27:57Z"
+    question: "Which version of Task do the two install steps name?"
+    options:
+      a: "3.55.0 in both steps, with no checksum"
+      b: "3.55.0 in both steps, with the checksum of the archive"
+      c: "3.52.0, the version on the machine of the owner"
+    cons:
+      b: "Each Task bump would move four values by hand in two files, and the other repos of this pass fix the version only"
+      c: "CI has never run the Taskfile of core under that version"
+    recommended: "a"
+    reason: "It is the version that CI runs today, so nothing changes on the day of the merge, and a new release no longer arrives by itself."
+    predicted_answer: null
+    predicted_outcome: "A test holds both steps to one exact version"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:57Z"
+    thoughts: null
+    evidence: "evidence/04-outside-facts"
+    leads_to: "none"
+    doubt: "An exact version without a checksum still trusts the release files of the Task project: a replaced file of that release would run in the job that can write packages."
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q4"
+    replaces: null
+    asked: "2026-12-12T15:27:57Z"
+    question: "Which spec holds the new rules, and what are the files called?"
+    options:
+      a: "Seven added requirements in workflow-security; the config is .github/zizmor.yml, the test script .tasks/workflows-scan-test.sh, and its fixture trees stand under .tasks/workflows-scan/testdata/"
+      b: "A new capability for the scanner, with the same file names"
+    cons:
+      b: "Two capabilities would then hold rules on the same four workflow files"
+    recommended: "a"
+    reason: "The rules are of the same kind as the six that workflow-security holds, and the file names equal those of the other repos."
+    predicted_answer: null
+    predicted_outcome: "One spec delta file, specs/workflow-security/spec.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T15:27:57Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Three slices: the scan task with its config and tests; the lines of the CI and publish jobs; the release token together with the scan of the repository in CI and in task check"
+      b: "Two slices, as in library: the scanner, then every fix"
+      c: "One slice for each kind of finding"
+    cons:
+      b: "The token fix would ride with nine other edits, so a failed release would be harder to trace to it"
+      c: "Five rounds of test writer and code writer for edits of one to four lines each"
+    recommended: "a"
+    reason: "Each slice ends green, the scan of the repository turns on with the last fix, and the one risky edit stands in a slice of its own."
+    predicted_answer: null
+    predicted_outcome: "After the second slice the scan of the repository reports one finding, the release token"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q22"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q21"
+    replaces: null
+    asked: "2026-12-12T15:27:57Z"
+    question: "Where do the docs of the change go?"
+    options:
+      a: "A new reference file for the workflow scan, three rows in the Commands table of AGENTS.md, and a row in CONTEXT.md"
+      b: "A section in references/release-publishing.md"
+    cons:
+      b: "The scan covers the CI workflow too, and that file is about releases"
+    recommended: "a"
+    reason: "A red scan step sends a reader to one file that says what the scan is, how to install the scanner and how an exception is added."
+    predicted_answer: null
+    predicted_outcome: "references/workflow-scan.md"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:27:57Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
