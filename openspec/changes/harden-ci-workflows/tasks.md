@@ -11,12 +11,12 @@
 
 ## 2. The lines of the CI and publish jobs
 
-- [ ] 2.1 Extend the tests in `.tasks/workflows-scan-test.sh`. They cover the scenarios "No run script of the repository holds an expression", "The registry logins read the token and the user from the environment", "Every checkout of the repository drops its credential" and "Both install steps name the same exact version". Verify: the script runs each new case and prints one line for it.
-- [ ] 2.2 `.github/workflows/release.yml`: set `persist-credentials: false` on the checkout of `publish-cue`; move the token and the user of "Login to GHCR" and the version of "Publish CUE module" into the `env` of their steps; name the repository as `"${GITHUB_REPOSITORY}"` in "Trigger required CI on the release PR". Verify: the cases of the run scripts, the logins and the checkouts pass for this file.
-- [ ] 2.3 `.github/workflows/branch-publish.yml`: set `persist-credentials: false` on the checkout, move the token and the user of "Login to GHCR" into the `env` of the step, and name the Task version `3.55.0`. Verify: the cases pass for this file.
-- [ ] 2.4 `.github/workflows/ci.yml`: set `persist-credentials: false` on the checkout, and name the Task version `3.55.0`. Verify: `task cascade:wiring:check` passes.
-- [ ] 2.5 Check the state of the scan: `task workflows:scan` on the repository reports one finding, the audit `github-app` in `release.yml`, and no other.
-- [ ] 2.6 Gates: `task workflows:scan:test`, `task cascade:wiring:check`, `task check:commit` and `task vet` pass.
+- [x] 2.1 Extend the tests in `.tasks/workflows-scan-test.sh`. They cover the scenarios "No run script of the repository holds an expression", "The registry logins read the token and the user from the environment", "Every checkout of the repository drops its credential" and "Both install steps name the same exact version". Verify: the script runs each new case and prints one line for it.
+- [x] 2.2 `.github/workflows/release.yml`: set `persist-credentials: false` on the checkout of `publish-cue`; move the token and the user of "Login to GHCR" and the version of "Publish CUE module" into the `env` of their steps; name the repository as `"${GITHUB_REPOSITORY}"` in "Trigger required CI on the release PR". Verify: the cases of the run scripts, the logins and the checkouts pass for this file.
+- [x] 2.3 `.github/workflows/branch-publish.yml`: set `persist-credentials: false` on the checkout, move the token and the user of "Login to GHCR" into the `env` of the step, and name the Task version `3.55.0`. Verify: the cases pass for this file.
+- [x] 2.4 `.github/workflows/ci.yml`: set `persist-credentials: false` on the checkout, and name the Task version `3.55.0`. Verify: `task cascade:wiring:check` passes.
+- [x] 2.5 Check the state of the scan: `task workflows:scan` on the repository reports one finding, the audit `github-app` in `release.yml`, and no other.
+- [x] 2.6 Gates: `task workflows:scan:test`, `task cascade:wiring:check`, `task check:commit` and `task vet` pass.
 
 ## 3. The release token, and the scan of the repository
 
