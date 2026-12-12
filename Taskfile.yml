@@ -286,12 +286,13 @@ tasks:
 
   ## Aggregate
 
-  # check:base is every gate of check except openspec:check. publish:branch
-  # calls it: that job holds a token that can write packages, and the openspec
-  # CLI is npm code that no lockfile pins, so it must not run there. The
-  # required ci.yml job runs openspec:check as its own step.
+  # check:base is every gate of check except openspec:check, workflows:scan:test
+  # and workflows:scan. publish:branch calls it: that job holds a token that can
+  # write packages, and the openspec CLI is npm code that no lockfile pins, so
+  # it must not run there; the scanner is not installed there either. The
+  # required ci.yml job runs those three as steps of its own.
   check:base:
-    desc: Every gate of check except the openspec check (the branch-publish job runs this one)
+    desc: Every gate of check except the openspec check and the workflow scan and its tests (the branch-publish job runs this one)
     cmds:
       - task: fmt:check
       - task: vet
@@ -309,7 +310,9 @@ tasks:
       - task: openspec:check
 
   check:
-    desc: Format check, vet, INDEX freshness, SPEC inventory, doc-comment report, definitions reference freshness, the docs bundle check, the cascade wiring check, and the openspec check
+    desc: Format check, vet, INDEX freshness, SPEC inventory, doc-comment report, definitions reference freshness, the docs bundle check, the cascade wiring check, the openspec check, the workflow scanner tests, and the workflow scan (needs the pinned scanner on PATH)
     cmds:
       - task: check:base
       - task: openspec:check
+      - task: workflows:scan:test
+      - task: workflows:scan

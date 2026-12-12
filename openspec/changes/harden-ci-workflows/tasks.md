@@ -20,9 +20,9 @@
 
 ## 3. The release token, and the scan of the repository
 
-- [ ] 3.1 Extend the tests in `.tasks/workflows-scan-test.sh`. They cover the scenarios "The token step names its repository and its two permissions", "The repository has no finding", "The required job scans the repository" and "The check task runs the scanner tests and the scan". Verify: the script runs each new case and prints one line for it.
-- [ ] 3.2 `.github/workflows/release.yml`: add `owner`, `repositories`, `permission-contents: write` and `permission-pull-requests: write` to the `with` of the release token step, as the design gives them. Verify: the case of the token step passes, and `task workflows:scan` passes on the repository.
-- [ ] 3.3 `.github/workflows/ci.yml`: after the step that runs `task workflows:scan:test`, add the step that runs `task workflows:scan`. Verify: `task cascade:wiring:check` passes.
-- [ ] 3.4 `Taskfile.yml`: the `check` task runs `workflows:scan:test` and `workflows:scan` after `check:base`, and its description names them. Verify: the case of the check task passes.
-- [ ] 3.5 Docs: bring the lines on `task check` and `task check:base` in `AGENTS.md`, `README.md` and `docs/publishing.md` in line with the new `check` task, as the Docs section of the design lists them.
-- [ ] 3.6 Gates: `task workflows:scan`, `task workflows:scan:test`, `task cascade:wiring:check` and `task check` pass.
+- [x] 3.1 Extend the tests in `.tasks/workflows-scan-test.sh`. They cover the scenarios "The token step names its repository and its two permissions", "The repository has no finding", "The required job scans the repository" and "The check task runs the scanner tests and the scan". Verify: the script runs each new case and prints one line for it.
+- [x] 3.2 `.github/workflows/release.yml`: add `owner`, `repositories`, `permission-contents: write` and `permission-pull-requests: write` to the `with` of the release token step, as the design gives them. Verify: the case of the token step passes, and `task workflows:scan` passes on the repository.
+- [x] 3.3 `.github/workflows/ci.yml`: after the step that runs `task workflows:scan:test`, add the step that runs `task workflows:scan`. Verify: `task cascade:wiring:check` passes.
+- [x] 3.4 `Taskfile.yml`: the `check` task runs `workflows:scan:test` and `workflows:scan` after `check:base`, and its description names them. Verify: the case of the check task passes.
+- [x] 3.5 Docs: bring the lines on `task check` and `task check:base` in `AGENTS.md`, `README.md` and `docs/publishing.md` in line with the new `check` task, as the Docs section of the design lists them.
+- [x] 3.6 Gates: `task workflows:scan`, `task workflows:scan:test`, `task cascade:wiring:check` and `task check` pass.

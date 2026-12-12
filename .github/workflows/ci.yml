@@ -77,6 +77,9 @@ jobs:
       - name: Workflow scanner tests
         run: task workflows:scan:test
 
+      - name: Scan the workflows
+        run: task workflows:scan
+
       # The main specs and changes, validated by the OpenSpec CLI that
       # Taskfile.yml pins once (OPENSPEC_VERSION). npm runs no install script
       # (task openspec:install), and the job token only reads.

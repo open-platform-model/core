@@ -92,8 +92,8 @@ fixture harness lives in `library`, not here.
 | `task tools:opm-docs`         | Install or reuse `.bin/opm-docs`, the checksum-verified docs-kit release `.opm-docs-version` names |
 | `task openspec:install`       | Install the `openspec` CLI at the version `OPENSPEC_VERSION` in `Taskfile.yml` pins (needs npm; install scripts do not run) |
 | `task openspec:check`         | Run `openspec validate --all --strict` with the pinned CLI; strict mode fails on the long-requirement warning |
-| `task check`                  | fmt check + vet + INDEX freshness + SPEC inventory + doc-comment limit + docs bundle check + cascade wiring check + openspec check |
-| `task check:base`             | `task check` without the openspec check; `task publish:branch` runs this one, so the publish job runs no npm code |
+| `task check`                  | fmt check + vet + INDEX freshness + SPEC inventory + doc-comment limit + docs bundle check + cascade wiring check + openspec check + workflow scanner tests + workflow scan (needs the pinned scanner on `PATH`) |
+| `task check:base`             | `task check` without the openspec check and without the scanner tests and the scan; `task publish:branch` runs this one, so the publish job runs no npm code and needs no scanner |
 | `task check:commit`           | fmt check + schema vet (no pins) + openspec check; runs before every commit except a tests commit |
 
 For raw `cue` outside `task`, export `CUE_REGISTRY` and `OPM_REGISTRY` as the workspace registry
