@@ -7,8 +7,7 @@
       "release-type": "simple",
       "package-name": "core",
       "changelog-path": "CHANGELOG.md",
-      "versioning": "always-bump-patch",
-      "release-as": "1.2.0"
+      "versioning": "always-bump-patch"
     }
   },
   "changelog-sections": [
