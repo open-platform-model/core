@@ -15,11 +15,33 @@ env:
   CUE_REGISTRY: 'opmodel.dev=ghcr.io/open-platform-model,registry.cue.works'
 
 jobs:
+  # Refuses, before any tag is made, a version of a major that releases from
+  # its own branch: major 1 releases from v1. It holds no Environment and no
+  # key, and a refusal skips release-please.
+  release-line:
+    name: Release line
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # release-line.sh reads whether a tag is in the history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the release line of the branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: .github/scripts/release-line.sh check "$BRANCH"
+
   release-please:
     name: Release Please
+    needs: release-line
     runs-on: ubuntu-latest
     # The only reader of the release App key. The release Environment admits
-    # main only, so no branch run can read it.
+    # main and v1 only, so no run of another branch can read it.
     environment: release
     # release-please acts with the App token; GITHUB_TOKEN only dispatches CI.
     permissions:
