@@ -285,6 +285,11 @@ On a push to `main`, `release.yml` MUST run `.github/scripts/release-line.sh che
 - **WHEN** the branch `v1` exists and a push to `main` carries an untagged `1.2.0` in the manifest
 - **THEN** the job fails, release-please is skipped and no tag is made
 
+#### Scenario: A version that v1 released
+
+- **WHEN** `v1.2.1` is tagged on `v1` and a push to `main` carries `1.2.1` in the manifest
+- **THEN** the job fails, because the tag is not in the history of `main`
+
 #### Scenario: The next version of major 2
 
 - **WHEN** no branch `v2` exists and the release pull request on `main` sets an untagged `2.0.1`
