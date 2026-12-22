@@ -1,8 +1,8 @@
 name: Release
 
-# The maintenance line of major 1. release-please targets the v1 branch, and
-# `versioning: always-bump-patch` in its config keeps a release on the 1.x
-# line. The module path major (core at v1) also gates the publish: `cue mod
+# The maintenance line of major 1: patches and minors. release-please targets
+# the v1 branch, and the release-line job refuses a version of another major
+# before any tag is made. The module path major (core at v1) also gates the publish: `cue mod
 # publish` refuses a tag outside major 1. The line of major 2 lives on main.
 on:
   push:
@@ -19,8 +19,29 @@ env:
   CUE_REGISTRY: 'opmodel.dev=ghcr.io/open-platform-model,registry.cue.works'
 
 jobs:
+  # Refuses, before any tag is made, a version that v1 may not release. It
+  # holds no Environment and no key, and a refusal skips release-please.
+  release-line:
+    name: Release line
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # release-line.sh reads whether a tag is in the history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the release line of the branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: .github/scripts/release-line.sh check "$BRANCH"
+
   release-please:
     name: Release Please
+    needs: release-line
     runs-on: ubuntu-latest
     # The only reader of the release App key. The release Environment admits
     # main and v1 only, so no run of another branch can read it.

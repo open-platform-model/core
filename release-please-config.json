@@ -6,8 +6,7 @@
     ".": {
       "release-type": "simple",
       "package-name": "core",
-      "changelog-path": "CHANGELOG.md",
-      "versioning": "always-bump-patch"
+      "changelog-path": "CHANGELOG.md"
     }
   },
   "changelog-sections": [

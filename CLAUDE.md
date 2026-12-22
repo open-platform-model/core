@@ -39,13 +39,14 @@ This is a pure CUE repository: schema definitions plus the tooling to validate a
 | Branch | Module line | Purpose |
 | --- | --- | --- |
 | `main` | `opmodel.dev/core@v2` | Living development line (v2.0.0-alpha.N prereleases → stable v2). All new schema work, including the enhancement 0010/0011 identity and publishing reshape. |
-| `v1` | `opmodel.dev/core@v1` | **Protected maintenance branch** — the stable v1 line (`v1.1.0`+). release-please targets this branch and `versioning: always-bump-patch` pins it to 1.x patch releases; the `@v1` module path additionally refuses any tag outside major 1 at publish. |
+| `v1` | `opmodel.dev/core@v1` | **Protected maintenance branch** — the stable v1 line (`v1.1.0`+). release-please targets this branch and releases patches and minors of 1.x; the release line check refuses any other major before the tag, and the `@v1` module path refuses it again at publish. |
 
 **You are on `v1`.** Release 1.2.0 brought the schema of `main` onto this line once, as a
 breaking release; `docs/upgrade-1.1-to-1.2.md` says what a consumer of 1.1.0 must change.
-After 1.2.0: maintenance fixes only. No new definitions, no shape changes, no constraint
-tightening: a consumer of 1.2.0 must never be broken by a later release from this branch.
-Every merged fix releases the next `1.2.x` patch automatically. **Never merge `main` into
+After 1.2.0: fixes, and additive changes that a 1.x consumer needs. No shape changes, no
+constraint tightening: a consumer of 1.2.0 must never be broken by a later release from this
+branch. A fix lands on `main` first when `main` has the code, then here in its own PR. A merged
+`fix` gives the next patch and a merged `feat` the next minor. **Never merge `main` into
 this branch**: later schema work on `main` must not leak into v1. The living schema is on
 `main`.
 
@@ -55,7 +56,7 @@ this branch**: later schema work on `main` must not leak into v1. The living sch
 - Keep changes small. Split broad requests into tiny, independently verifiable steps.
 - The schema is a published contract. A breaking change to the `core` package is a breaking change for every consumer — prefer additive evolution.
 - Never run `cue mod publish` against a live registry manually — let CI publish.
-- The CUE module is on major `@v1`, stable as of `v1.1.0` (graduated from the `v1.x-alpha.N` prerelease train). release-please runs with `versioning: always-bump-patch` in `release-please-config.json`: every releasable commit on this branch produces the next patch (`1.2.x` after release 1.2.0, which a forced version in that file made once), and no commit type — `feat!:` included — can cross the major. Breaking work belongs on `main` (the `@v2` line); see the Branch model section.
+- The CUE module is on major `@v1`, stable as of `v1.1.0` (graduated from the `v1.x-alpha.N` prerelease train). release-please uses its default versioning: `fix` gives a patch and `feat` a minor. A breaking type would propose 2.0.0, which `.github/scripts/release-line.sh` refuses on the release PR and before the tag (local: `task release:line:check`). Breaking work belongs on `main` (the `@v2` line); see the Branch model section.
 
 ## Entrypoint
 
@@ -124,7 +125,7 @@ Releases are driven entirely by commit message types (Conventional Commits). Use
 | `fix:`                            | patch                           | yes          | wrong constraint, broken default, definition behaving wrong   |
 | `perf:`                           | patch                           | yes          | schema compile-time / evaluation cost improvements            |
 | `revert:`                         | patch                           | yes          | undo of a prior released change                               |
-| `feat!:` / `BREAKING CHANGE:`     | prerelease (advances `-alpha.N` on `@v1`) | yes | removing/renaming a definition, tightening a published constraint |
+| `feat!:` / `BREAKING CHANGE:`     | refused on this branch          | yes          | removing/renaming a definition, tightening a published constraint |
 | `refactor:`                       | none                            | hidden       | moving files, renaming internal-only identifiers, restructuring |
 | `docs:`                           | none                            | hidden       | README, design notes, comments — anything consumers don't see  |
 | `style:`                          | none                            | hidden       | formatting-only changes (run `task fmt`)                       |
