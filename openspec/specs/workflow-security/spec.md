@@ -1,28 +1,9 @@
 # workflow-security Specification
 
 ## Purpose
-What core's GitHub Actions workflows may hold and when: the release App key only in a `main`-only `release` Environment job, an explicit least-privilege `permissions:` in every workflow, no Actions cache where something is published, no write token for bot-pushed heads, code-owner review for the release machinery, and Dependabot for third-party actions only.
+What core's GitHub Actions workflows may hold and when: the release App key only in a job of the `release` Environment, which admits `main` and `v1`, an explicit least-privilege `permissions:` in every workflow, no Actions cache where something is published, no write token for bot-pushed heads, code-owner review for the release machinery, and Dependabot for third-party actions only.
 
 ## Requirements
-
-### Requirement: The release App key is read only by a main job in the release Environment
-
-A job that reads `secrets.RELEASE_APP_PRIVATE_KEY` MUST declare `environment: release`, and no other job SHALL declare that Environment. The `release` Environment admits only `main`, so the key is never available to a run on any other ref. In core the only such job is `release.yml`'s `release-please`.
-
-#### Scenario: The release-please job mints the App token on main
-
-- **WHEN** a push to `main` runs `release.yml`
-- **THEN** the `release-please` job runs in the `release` Environment and mints the release App token from `secrets.RELEASE_APP_PRIVATE_KEY`
-
-#### Scenario: A branch workflow cannot read the release key
-
-- **WHEN** a workflow run on a branch other than `main` declares `environment: release` to read the key
-- **THEN** GitHub refuses to start the job, because the Environment's branch policy admits only `main`
-
-#### Scenario: A job that does not mint the token holds no release Environment
-
-- **WHEN** a reviewer reads `release.yml`
-- **THEN** `publish-cue`, `publish-docs` and `notify-downstream` declare no `environment: release`
 
 ### Requirement: Every workflow declares least-privilege token permissions
 
@@ -250,3 +231,22 @@ Source: the hardening pass before 1.0.0, tracker issue 38 of the org `.github` r
 
 - **WHEN** the steps of `ci.yml` and `branch-publish.yml` that use `go-task/setup-task` are read
 - **THEN** each holds a `version` of the form `MAJOR.MINOR.PATCH`, and the two versions are equal
+
+### Requirement: The release App key is read only by a job of main or v1 in the release Environment
+
+A job that reads `secrets.RELEASE_APP_PRIVATE_KEY` MUST declare `environment: release`, and no other job SHALL declare that Environment. The `release` Environment admits only `main` and `v1`, so the key is never available to a run on any other ref. In core the only such job is `release.yml`'s `release-please`.
+
+#### Scenario: The release-please job mints the App token on main
+
+- **WHEN** a push to `main` runs `release.yml`
+- **THEN** the `release-please` job runs in the `release` Environment and mints the release App token from `secrets.RELEASE_APP_PRIVATE_KEY`
+
+#### Scenario: A branch workflow cannot read the release key
+
+- **WHEN** a workflow run on a branch other than `main` and `v1` declares `environment: release` to read the key
+- **THEN** GitHub refuses to start the job, because the Environment's branch policy admits only `main` and `v1`
+
+#### Scenario: A job that does not mint the token holds no release Environment
+
+- **WHEN** a reviewer reads `release.yml`
+- **THEN** `release-line`, `publish-cue`, `publish-docs` and `notify-downstream` declare no `environment: release`

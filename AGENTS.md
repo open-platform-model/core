@@ -11,7 +11,7 @@ generated from `src/` when the docs bundle is built; nothing generated is commit
 | Branch | Module line | Purpose |
 | --- | --- | --- |
 | `main` | `opmodel.dev/core@v2` | The living line, `v2.0.0-beta.N` prereleases on the path to stable v2. All new schema work. |
-| `v1` | `opmodel.dev/core@v1` | Protected, patch-only maintenance line (`v1.1.x`). The `@v1` path refuses any tag outside major 1 at publish. |
+| `v1` | `opmodel.dev/core@v1` | Protected maintenance line of major 1. The `@v1` path refuses any tag outside major 1 at publish, and `main` may not release a `v1` version. |
 
 Fixes for consumers that still pin `core@v1` go on `v1`. Never merge `main` into `v1`: the identity
 reshape must not leak into the v1 contract. The `v1` branch carries its own copy of this file.
@@ -88,12 +88,14 @@ fixture harness lives in `library`, not here.
 | `task workflows:scan`         | Scan the workflows and the Dependabot config of `DIR` (default, the repository) with the pinned scanner, offline; any finding fails (needs the scanner on `PATH`) |
 | `task workflows:scan:test`    | Test `.github/zizmor.yml`, the scan and install tasks and the workflow files, offline (needs the pinned scanner on `PATH` and `yq` v4) |
 | `task workflows:scan:install` | Download the pinned scanner for linux amd64 into `DIR` and refuse an archive whose sha256 is not the pin (needs the network) |
+| `task release:line:check`     | Refuse a manifest version that `BRANCH` (default `main`) may not release: `main` releases no major that a branch `v<major>` holds (reads `origin`) |
+| `task release:line:test`      | Test the release line script against a throwaway origin (offline) |
 | `task cite-lint`              | Fail on a decision number or a lone enhancement id in a CUE comment (`enh cite-lint` at the commit CI uses; needs Go; not part of `task check`) |
 | `task tools:opm-docs`         | Install or reuse `.bin/opm-docs`, the checksum-verified docs-kit release `.opm-docs-version` names |
 | `task openspec:install`       | Install the `openspec` CLI at the version `OPENSPEC_VERSION` in `Taskfile.yml` pins (needs npm; install scripts do not run) |
 | `task openspec:check`         | Run `openspec validate --all --strict` with the pinned CLI; strict mode fails on the long-requirement warning |
-| `task check`                  | fmt check + vet + INDEX freshness + SPEC inventory + doc-comment limit + docs bundle check + cascade wiring check + openspec check + workflow scanner tests + workflow scan (needs the pinned scanner on `PATH`) |
-| `task check:base`             | `task check` without the openspec check and without the scanner tests and the scan; `task publish:branch` runs this one, so the publish job runs no npm code and needs no scanner |
+| `task check`                  | fmt check + vet + INDEX freshness + SPEC inventory + doc-comment limit + docs bundle check + cascade wiring check + openspec check + release line tests + workflow scanner tests + workflow scan (needs the pinned scanner on `PATH`) |
+| `task check:base`             | `task check` without the openspec check, the release line tests, the scanner tests and the scan; `task publish:branch` runs this one, so the publish job runs no npm code and needs no scanner |
 | `task check:commit`           | fmt check + schema vet (no pins) + openspec check; runs before every commit except a tests commit |
 
 For raw `cue` outside `task`, export `CUE_REGISTRY` and `OPM_REGISTRY` as the workspace registry

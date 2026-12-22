@@ -45,6 +45,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash .tasks/cascade/wiring-check.sh --pin-on-main
 
+      # main releases no major that a branch v<major> holds. This refuses the
+      # release pull request that would, before release.yml checks it again. A
+      # dispatched run has no base branch and is one of main's release branch.
+      - name: Release line of the base branch
+        env:
+          BASE_BRANCH: ${{ github.base_ref || 'main' }}
+        run: .github/scripts/release-line.sh check "$BASE_BRANCH"
+
+      - name: Release line tests
+        run: task release:line:test
+
       # The schema imports only the CUE standard library, so vet runs fully
       # offline — no registry service needed.
       - name: Check CUE formatting
