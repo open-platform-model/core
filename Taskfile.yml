@@ -64,6 +64,20 @@ tasks:
     cmds:
       - bash .tasks/spec-check.sh "$(pwd)"
 
+  ## Release line
+
+  release:line:check:
+    desc: "Refuse a version of .release-please-manifest.json that BRANCH (default v1) may not release (reads origin)"
+    vars:
+      BRANCH: '{{.BRANCH | default "v1"}}'
+    cmds:
+      - .github/scripts/release-line.sh check '{{.BRANCH}}'
+
+  release:line:test:
+    desc: Test the release line script against a throwaway origin (offline)
+    cmds:
+      - bash .github/scripts/release-line-test.sh
+
   ## Git hooks
 
   hooks:install:
@@ -125,9 +139,10 @@ tasks:
   ## Aggregate
 
   check:
-    desc: Format check, vet, INDEX freshness, and SPEC inventory
+    desc: Format check, vet, INDEX freshness, SPEC inventory, and the release line test
     cmds:
       - task: fmt:check
       - task: vet
       - task: generate:index:check
       - task: spec:check
+      - task: release:line:test
