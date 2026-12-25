@@ -2,7 +2,7 @@
 title: "Modules and instances"
 description: "How a module you write becomes an instance running on a cluster."
 type: explanation
-weight: 30
+weight: 29
 ---
 
 Open Platform Model (OPM) separates what an application is from where it runs. A module is a versioned description of an application, written in CUE and published to an OCI registry. A module instance is one configured copy of that module, with a name, in one namespace. You publish a module once and create an instance for every place you deploy it. OPM's terms, including component and CUE, are defined in the [Glossary](/docs/reference/glossary/).
@@ -14,8 +14,6 @@ This page explains what a module and an instance hold, how an instance reaches a
 ## How it works
 
 A published module, your values, a name and a namespace make an instance. OPM renders the instance against a platform, whose catalogs supply the transformers, and the result is a set of plain Kubernetes objects. The CLI or the controller applies the objects and keeps a record of them on the cluster.
-
-{{< opm/module-to-cluster >}}
 
 ### A module is a published package
 
@@ -37,39 +35,41 @@ The module path carries the major version, as in `example.com/modules/my_app@v0`
 
 ### An instance binds a module to values, a name and a namespace
 
-A module instance is a small CUE package that imports a module. This is the podinfo example from the CLI repository, which imports a test module. `instance.cue` embeds `#ModuleInstance`, names the instance and sets the module:
+A module instance is a small CUE package that imports a module. This is `shop`, an instance of the example module `web_app`. `instance.cue` embeds `#ModuleInstance`, names the instance and sets the module:
 
 ```cue
-package podinfo
+package instance
 
 import (
 	core "opmodel.dev/core@v1"
-	podinfo "testing.opmodel.dev/modules/cli/podinfo@v0"
+	opmModule "opmodel.dev/modules/web_app@v1"
 )
 
 core.#ModuleInstance
 
 metadata: {
-	name:      "podinfo"
-	namespace: "default"
+	name:      "shop"
+	namespace: "shop"
 }
 
-#module: podinfo
+#module: opmModule
 ```
 
-A sibling `values.cue`, in the same package, holds the values:
+A sibling `values.cue`, in the same package, holds the values, here without the image:
 
 ```cue
-package podinfo
+package instance
 
 values: {
-	replicas: 2
+	replicas:    3
+	port:        80
+	serviceType: "ClusterIP"
 }
 ```
 
 `#ModuleInstance` takes five main inputs: the module in `#module`, `metadata.name`, `metadata.namespace`, `metadata.clusterDomain` (`cluster.local` unless you set it) and `values`. OPM unifies `values` with the module's `#config`. Values passed with `-f` join the same unification. A later file does not override an earlier one, and two different values for one setting are a conflict.
 
-You do not have to write the package by hand. `opm instance init` creates one from a published module:
+You do not have to write the package by hand. `opm instance init` creates one from a published module. This command created `shop`, and only the number of replicas was changed afterwards:
 
 ```bash
 opm instance init shop opmodel.dev/modules/web_app --namespace shop
@@ -77,7 +77,7 @@ opm instance init shop opmodel.dev/modules/web_app --namespace shop
 
 The command writes three files into `shop/`. `cue.mod/module.cue` gives the package the module path `instance.local/shop@v0` and pins the module, core and the catalogs to exact versions. `instance.cue` imports the module and sets the name and namespace. `values.cue` holds the starting values: the module's `initValues` if it sets them, else its `debugValues` if they are fully concrete, else an empty `values: {}`. The command prints which source it used, and it does not validate the result. Run `opm instance vet` on the package before you deploy it.
 
-The instance's `components` are the module's `#components`, evaluated with your values. OPM adds no component of its own. The instance hands its name, namespace, UUID and cluster domain to the module, and the module passes them to every component as the component's instance identity. That is how each component computes the names of its objects. The default is `<instance>-<component>`, so the podinfo instance's `podinfo` component renders a Deployment and a Service named `podinfo-podinfo`.
+The instance's `components` are the module's `#components`, evaluated with your values. OPM adds no component of its own. The instance hands its name, namespace, UUID and cluster domain to the module, and the module passes them to every component as the component's instance identity. That is how each component computes the names of its objects. The default is `<instance>-<component>`, so the component `web` of `shop` renders a Deployment and a Service named `shop-web`.
 
 ### Three ways an instance reaches a cluster
 
@@ -91,26 +91,26 @@ No command moves an instance between the CLI and the controller. See [Who owns a
 
 ### What a rendered object carries from its instance
 
-Every object an instance renders carries labels that tie it back to the instance and the module. These are the Deployment's labels from `opm instance build` on the podinfo example:
+Every object an instance renders carries labels that tie it back to the instance and the module. These are the labels of the Deployment, from `opm instance build` on `shop`:
 
 ```yaml
 metadata:
   labels:
-    app.kubernetes.io/instance: podinfo
+    app.kubernetes.io/instance: web
     app.kubernetes.io/managed-by: opm-cli
-    app.kubernetes.io/name: podinfo
-    component.opmodel.dev/name: podinfo
+    app.kubernetes.io/name: web
+    component.opmodel.dev/name: web
     core.opmodel.dev/workload-type: stateless
-    module-instance.opmodel.dev/name: podinfo
-    module-instance.opmodel.dev/uuid: 1d8fba19-ee5b-5a43-8d31-61de2b564881
-    module.opmodel.dev/name: podinfo
-    module.opmodel.dev/uuid: 7b5e5fc2-d261-5df3-a363-213e035e86a6
-    module.opmodel.dev/version: 0.1.11
-  name: podinfo-podinfo
-  namespace: default
+    module-instance.opmodel.dev/name: shop
+    module-instance.opmodel.dev/uuid: 098b2663-9cbc-5be0-b577-4b2f5d100197
+    module.opmodel.dev/name: web_app
+    module.opmodel.dev/uuid: 720355ca-132c-52c7-b435-39aa45cf38b4
+    module.opmodel.dev/version: 1.1.0
+  name: shop-web
+  namespace: shop
 ```
 
-In this example the instance and its component are both named `podinfo`, so several labels show the same name. They differ when the names differ.
+The instance is `shop`, its component is `web`, and the module is `web_app`.
 
 `module-instance.opmodel.dev/name` and `module-instance.opmodel.dev/uuid` name the instance. The UUID is the ownership label: before the controller prunes an object, it compares this label with the instance's UUID. `module.opmodel.dev/name`, `module.opmodel.dev/version` and `module.opmodel.dev/uuid` name the module the object came from. `app.kubernetes.io/managed-by` is `opm-cli` when the CLI rendered the object and `opm-controller` when the controller did. How the two UUIDs are computed is on [Identity and names](/docs/concepts/identity-and-names/).
 
@@ -175,7 +175,7 @@ The controller never renders a local module. `spec.module` holds a registry path
 The Kubernetes recommended labels use `app.kubernetes.io/instance` for the name of an application's installation. OPM sets it, like `app.kubernetes.io/name`, to the component's name. The instance name is on `module-instance.opmodel.dev/name`. To select every object of one instance, select on that label:
 
 ```bash
-kubectl get deployments,services -n default -l module-instance.opmodel.dev/name=podinfo
+kubectl get deployments,services -n shop -l module-instance.opmodel.dev/name=shop
 ```
 
 ### Deleting the record does not always delete the workloads
