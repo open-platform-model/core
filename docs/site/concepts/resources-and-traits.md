@@ -11,7 +11,7 @@ This page assumes you have read [Components and blueprints](/docs/concepts/compo
 
 ## How it works
 
-Here is the component `web` once more. This time, look at the small boxes: one resource and two traits.
+Here is the component `web` once more. This time, look at the small boxes. They show one resource, two traits, and a label that comes with the blueprint.
 
 {{< opm/inside-a-component >}}
 
@@ -25,7 +25,7 @@ Whatever a component attaches as a resource, the platform has to turn into somet
 
 A trait needs a resource to act on. `scaling` says how many copies of the container run, and `expose` says on which port others reach it. Some traits change an object that is there anyway: `scaling` sets the replicas of the Deployment. Others lead to an object of their own: `expose` leads to a Service.
 
-Each trait names the resources it is meant for. This is the trait `scaling` in the catalog, shortened:
+A trait can name the resources it is meant for. This is the trait `scaling` in the catalog, shortened:
 
 ```cue
 #ScalingTrait: c.#Trait & {
@@ -41,7 +41,7 @@ Each trait names the resources it is meant for. This is the trait `scaling` in t
 
 ### Both have a version of their own
 
-A module imports its building blocks from a package that ends in a version, such as `traits/v1beta1`. You can read it like the version of a Kubernetes API: `v1alpha1` can still change in any way, and from `v1beta1` on, no setting is taken away. The comparison stops at the cluster. Nothing is installed there for a resource or a trait, because only the render reads them.
+A module imports its building blocks from a package that ends in a version, such as `traits/v1beta1`. You can read it like the version of a Kubernetes API: `v1alpha1` can still change in any way, and from `v1beta1` on, no setting is taken away within one major version of the catalog. The comparison stops at the cluster. Nothing is installed there for a resource or a trait, because only the render reads them.
 
 ### Optional or not, and who says so
 
@@ -56,7 +56,7 @@ The star marks what holds when nobody says anything else. So the catalog suggest
 
 ### Objects that no building block covers
 
-Sometimes an app needs a Kubernetes object that no resource or trait describes, such as a PriorityClass. The resource `objects` takes such an object as you would write it for Kubernetes, and OPM renders it as written. It keeps its name too, without the name of the instance in front.
+Sometimes an app needs a Kubernetes object that no resource or trait describes, such as a PriorityClass. The resource `objects` takes such an object as you would write it for Kubernetes, and OPM renders it as written. It only adds its labels, and the namespace of the instance where one is missing. The object keeps its name, without the name of the instance in front.
 
 Use it last. Such an object is tied to Kubernetes, and no platform can choose another form for it.
 
@@ -92,5 +92,5 @@ Each rule names what refuses a violation. `cue` is the CUE language itself. `ker
 - `kernel`: Every trait that is not optional is handled by the platform. An optional one only leads to a warning.
 - `cue`: An object under `objects` of a kind that Kubernetes itself has fits the schema of that kind.
 - `publish`: A trait in a catalog says whether it is optional, in a way that a module can change.
-- `publish`: From `v1beta1` on, a new version of the catalog takes no setting away from a resource or a trait.
+- `publish`: From `v1beta1` on, a new version of the catalog takes no setting away from a resource or a trait, within the same major version.
 - `convention`: A component attaches a trait only beside a resource that the trait names in `appliesTo`.

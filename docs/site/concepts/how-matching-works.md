@@ -31,7 +31,7 @@ requiredResources: {
 
 It fits a component that has a container and says that it is stateless. The transformer for a Service asks for something else: a container and the trait `expose`. It does not ask whether the component is stateless.
 
-A transformer can ask for three things: resources, traits and labels. It fits when the component has all of them. It can also list traits that it can use but does not need. The Deployment transformer lists `scaling` this way, and that is how `replicas: 3` reaches the Deployment.
+A transformer can ask for three things: resources, traits and labels. It fits when the component has all of them. It can also list traits that it can use but does not need. The Deployment transformer lists `scaling` this way: it puts `replicas: 3` on the Deployment, and it would also fit without the trait.
 
 ### Where the labels come from
 
@@ -66,13 +66,13 @@ Every resource and every trait of a component has to be handled by a transformer
 
 The catalog marks each trait as optional or not, and a module can change that for its own component. See [Resources and traits](/docs/concepts/resources-and-traits/).
 
-A failed render changes nothing in the cluster. `opm module vet` runs the same comparison, so you can find a gap before you publish.
+A failed render changes nothing in the cluster. `opm module vet` runs the same comparison, so you can find a gap before you publish. It uses the catalog versions of the module itself. To compare with a real platform, name it with `--platform`.
 
 ## Why it is built this way
 
 ### Why OPM fails instead of leaving something out
 
-Take a database with a `backup` trait on a platform where nothing makes backups. OPM could render the database without them, and everything would look fine until the day you need one. So OPM stops, and names the trait. If you know about this gap and want the rest anyway, the CLI renders it with `--skip-unprovided` and warns about what it left out.
+Take a database with a `backup` trait on a platform where nothing makes backups. OPM could render the database without them, and everything would look fine until the day you need one. So OPM stops, and names the trait. If you know about this gap and want the rest anyway, the CLI renders it with `--skip-unprovided` and warns about what it left out. The controller has no such option.
 
 ### Why the module does not name the transformer
 
@@ -82,7 +82,7 @@ A module that named its transformer would be tied to one platform. It says what 
 
 ### Writing the matching label yourself
 
-`matchLabels` on a component is computed from what you attach. A label you add there is refused, also when it is the right one. Attach the blueprint for the kind of workload you want.
+`matchLabels` on a component is computed from what you attach. On a container without a blueprint, a label you write there is refused, also when it is the right one. Beside a blueprint, any other label or value is refused, and the right one changes nothing. Attach the blueprint for the kind of workload you want.
 
 ### Expecting `metadata.labels` to change the match
 

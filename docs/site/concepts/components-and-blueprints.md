@@ -23,7 +23,7 @@ A component attaches building blocks of three kinds:
 - A trait says how it behaves, such as how many copies run.
 - A blueprint brings several of both.
 
-The letters before the dot say where a block comes from. `bp` and `tr` are short names for two packages of the opm catalog, the one that OPM publishes. The file imports them at its top:
+The letters before the dot say where a block comes from. `bp` and `tr` are short names for the blueprints and the traits of the opm catalog, the one that OPM publishes. The file imports them at its top:
 
 ```cue
 import (
@@ -42,9 +42,9 @@ CUE checks that the parts agree. It also refuses a setting that no part defines.
 
 `bp.#StatelessWorkload` does three things:
 
-1. It attaches the container, and traits for scaling, restarts, updates and extra containers.
+1. It attaches the container, and traits, such as those for scaling, restarts, updates and extra containers.
 1. It gathers their settings under one name, `statelessWorkload`.
-1. It says what kind of workload this is: stateless, which means that it keeps no data.
+1. It says with a label what kind of workload this is: stateless, which means that it keeps no data.
 
 The third one decides the most, because the platform looks for it. The opm catalog has a blueprint for each kind:
 
@@ -56,7 +56,7 @@ The third one decides the most, because the platform looks for it. The opm catal
 | `#TaskWorkload` | runs once and ends | Job |
 | `#ScheduledTaskWorkload` | runs on a schedule | CronJob |
 
-Choosing a blueprint is close to choosing a Kubernetes kind. The comparison stops at the last column: the platform makes that choice, with its rules, and the blueprint only says what you need. [How matching works](/docs/concepts/how-matching-works/) explains those rules.
+Choosing a blueprint is close to choosing a Kubernetes kind. The comparison stops at the last column. The author chooses `stateless`, and the platform decides what that becomes, with its rules. The table shows the rules of the opm catalog. [How matching works](/docs/concepts/how-matching-works/) explains those rules.
 
 ### Parts that do not run
 

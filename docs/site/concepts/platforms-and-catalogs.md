@@ -39,7 +39,7 @@ spec:
       version: 4.9.0
 ```
 
-`registry` lists the catalogs. This platform uses one, at exactly the version 4.9.0. On your own machine, a platform is a directory with the same content, written in CUE.
+`registry` lists the catalogs that you choose. This platform uses one, at exactly the version 4.9.0. On your own machine, a platform is a directory with the same content, written in CUE.
 
 ### Which platform a render takes
 
@@ -66,19 +66,19 @@ opm instance build ./shop --platform ./cluster-platform
 
 ### When the platform must bring a provider
 
-Some needs have no answer that fits every cluster. The trait `backup` of the opm catalog says when to make a backup and how long to keep it. It names no backup tool, and the opm catalog has no transformer for it, on purpose. Another catalog on the platform has to bring one that makes the object of its tool. That catalog is the provider.
+Some needs have no answer that fits every cluster. The trait `backup` of the opm catalog says when to make a backup and how long to keep it. It names no backup tool, and the opm catalog has no transformer for it, on purpose. Another catalog on the platform has to bring one that makes the object of its tool. That catalog is the provider. You add it to `registry`, or the module that installs the tool registers it on the cluster. No published module does that yet.
 
-A platform has at most one provider for such a trait. None is published for `backup`, so a module with this trait is refused unless your platform team writes one. The CLI renders everything else with `--skip-unprovided`.
+A platform has at most one provider for such a trait. None is published for `backup`, so a module with this trait is refused, unless your platform team writes one or the module marks the trait as optional. The CLI renders everything else with `--skip-unprovided`. The controller has no such option, so the CLI refuses it when you apply an instance that the controller owns.
 
 ## Why it is built this way
 
 ### Why a platform fixes versions
 
-A new version of a catalog can change the objects of every app on the cluster. So it takes effect only when somebody changes the number, in a file that can be reviewed and kept in Git. Publishing a catalog changes nothing for those who use it.
+A new version of a catalog can change the objects of every app on the cluster. So a catalog in `registry` moves only when somebody changes the number, in a file that can be reviewed and kept in Git. Publishing a catalog changes nothing for those who use it.
 
 ### Why there is only one provider
 
-With two providers for `backup`, OPM would have to pick one, and you would not know which tool holds your backups. OPM does not pick. It refuses to render and names both.
+With two providers for `backup`, OPM would have to pick one, and you would not know which tool holds your backups. OPM does not pick. It refuses the platform and names both.
 
 ## Common mistakes
 
@@ -92,7 +92,9 @@ Nothing looks for the newest version. Change `version` in the `Platform` resourc
 
 ### Using two majors of one catalog side by side
 
-A platform can list the same catalog as `@v4` and as another major. Both then define the same building blocks, and OPM refuses every render on that platform, also for modules that use none of them. Keep one of the two.
+A platform can list the same catalog as `@v4` and as another major. Both then define the same building blocks, and OPM refuses the platform, also for modules that use none of them. Keep one of the two.
+
+On a cluster with the controller, this is easy to miss. The controller keeps the last platform that it accepted, and renders go on with that one, while your change has no effect. Look at the condition `Ready` of the `Platform` resource: it is `False` and names the reason.
 
 ## What enforces this
 

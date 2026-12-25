@@ -87,6 +87,8 @@ The instance's `components` are the module's `#components`, evaluated with your 
 1. **The controller reconciles a `ModuleInstance` resource.** You write the resource with kubectl or keep it in Git. It names a published module in `spec.module.path` and `spec.module.version` and carries your values in `spec.values`. The controller fetches the module from the registry, builds the instance with the resource's name and namespace, renders it against the cluster's platform and applies the objects.
 1. **The controller renders a `ModulePackage`.** It points at a Flux source in `spec.sourceRef` and at a directory in `spec.path` that holds an authored `instance.cue`. The controller renders it only when it evaluates to a `#ModuleInstance`. A `ModulePackage` records its objects in its own status, not in a `ModuleInstance`.
 
+So a `ModuleInstance` resource is only the record when the CLI applies an instance. When the controller does, the resource is your input too.
+
 No command moves an instance between the CLI and the controller. See [Who owns an instance](/docs/concepts/who-owns-an-instance/).
 
 ### What a rendered object carries from its instance
