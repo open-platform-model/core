@@ -152,9 +152,9 @@ Two instances of one module can live in one namespace. If objects took the bare 
 
 `debugValues` looks like a set of defaults, and it is not one. It is example data that `opm module vet`, `opm module build` and `opm module apply` use when you pass no `-f` file. Passing `-f` replaces it entirely. An instance package never reads it, and OPM never falls back to it when an instance leaves a setting out. Defaults are the `*` values inside `#config`.
 
-### Values in an instance package are not checked for unknown settings
+### `cue vet` does not find every misspelled setting
 
-OPM checks values against `#config` and refuses a setting the schema does not have, with `field not allowed`. It does this for a file you pass with `-f`, for a module's `debugValues` in the `opm module` commands, and for a `ModuleInstance` resource's `spec.values` in the controller. Values written in the instance package itself, in `values.cue` or in a `values` field of `instance.cue`, are not checked that way by the CLI. `opm instance vet`, `build`, `diff` and `apply` ignore a misspelled setting there, and the render succeeds without it. For an instance the controller owns, `opm instance apply` writes the package's values into the resource's `spec.values`, and the controller then refuses the setting with `field not allowed`. The controller does not check them when it renders a `ModulePackage`. Run `opm instance build` and read the output when you change a setting there.
+OPM checks every value against `#config` and refuses a setting the schema does not have, wherever the value is written: in a file you pass with `-f`, in the `values.cue` or `instance.cue` of an instance package, in a module's `debugValues`, or in a `ModuleInstance` resource's `spec.values`. Plain CUE does less. A misspelled setting that no component reads, such as `replica` for `replicas`, passes `cue vet`, because nothing in the render looks at it. Run `opm instance vet` to check an instance package.
 
 ### The `ModuleInstance` resource is a record, not the thing that renders
 
@@ -193,7 +193,7 @@ Each rule names what refuses a violation. [What enforces a rule](/docs/concepts/
 - `publish`: The version's major agrees with the module path's major. `opm module publish` refuses a mismatch, and `opm module vet` runs the same identity check.
 - `publish`: A version is published once. `opm module publish` refuses a version the registry already holds.
 - `cue`: A value a component reads has the type `#config` gives it. Unification inside `#ModuleInstance` refuses a wrong type there.
-- `kernel`: Values from a `-f` file, a module's `debugValues` and a `ModuleInstance` resource's `spec.values` have no setting `#config` lacks. The render refuses one with `field not allowed`, in the CLI's vet, build, diff and apply commands and in the controller's reconcile.
+- `kernel`: Values from a `-f` file, an instance package, a module's `debugValues` and a `ModuleInstance` resource's `spec.values` have no setting `#config` lacks. The render refuses one, in the CLI's vet, build, diff and apply commands and in the controller's reconcile.
 - `cue`: An instance's name and namespace are DNS labels (`#NameType`).
 - `cue`: Every component receives the instance's identity. A component that sets `#instance` to a different identity conflicts with the module's wiring.
 - `convention`: A module author writes defaults only inside `#config`, never on component fields. Nothing checks it.
