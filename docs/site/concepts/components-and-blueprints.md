@@ -5,7 +5,7 @@ type: explanation
 weight: 30
 ---
 
-Open Platform Model (OPM) describes an app as components. A component is one part of the app, put together from building blocks that a catalog publishes. A blueprint is a ready-made set of building blocks, one for each common kind of workload.
+Open Platform Model (OPM) describes an app as components. A component is one part of the app, put together from building blocks that a catalog publishes. A blueprint is a ready-made set of resources and traits, one for each common kind of workload.
 
 This page assumes you have read [What OPM is](/docs/start/what-is-opm/) and [Modules and instances](/docs/concepts/modules-and-instances/). It explains what a component holds, what the blueprint adds, and how an app grows beyond one component. The building blocks themselves are on [Resources and traits](/docs/concepts/resources-and-traits/).
 
