@@ -2,7 +2,7 @@
 title: "The application model and the platform model"
 description: "Why OPM is named a platform model while it models applications today, and what each model covers."
 type: explanation
-weight: 29
+weight: 34
 ---
 
 Open Platform Model (OPM) names two models. The application model describes an application and what it needs from a cluster. OPM has it today, as modules, components and instances. The platform model would describe the platform an application runs on, and [Where OPM is going](/docs/start/vision/) describes the vision for it. Today OPM models a platform only as far as rendering needs: the catalogs it admits and the contracts they serve. OPM does not model a cluster's controllers, its APIs or the services it offers to teams.
@@ -11,9 +11,9 @@ This page assumes you have read [What OPM is](/docs/start/what-is-opm/). It expl
 
 ## How it works
 
-The application model and the platform, as far as OPM models it, meet at one point: the render. The module names the resources and traits its components need. The platform admits the catalogs whose transformers turn those resources and traits into Kubernetes objects. An instance brings one module to one platform.
+The application model and the platform, as far as OPM models it, meet at one point: the render. The module names the resources and traits its components need. The platform admits the catalogs whose transformers turn those resources and traits into Kubernetes objects. In the diagram, the author and you are on the side of the application model, and the platform team is on the side of the platform:
 
-{{< opm/what-opm-models >}}
+{{< opm/roles-and-artifacts >}}
 
 ### The application model
 
@@ -70,8 +70,6 @@ Any platform model would need a vocabulary for what a platform can do. The contr
 ### Why the two are separate models
 
 Module authors and platform teams change different things, on different schedules. A module author releases a new version when the application changes. A platform team upgrades a catalog or adds a provider when the platform changes. If either change forced the other, every platform upgrade would wait for module releases, and every module would carry one platform's choices.
-
-{{< opm/two-models-one-boundary >}}
 
 So the application model does not depend on the shape of any platform. A module names catalog contracts and never a platform. Rendering lives in transformers, which a platform admits through its catalogs, and not in the module. A transformer takes contracts other people defined and produces one target's objects, so it belongs to the target. The same module can render on any platform whose catalogs serve the contracts it names.
 

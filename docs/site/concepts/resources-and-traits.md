@@ -1,90 +1,96 @@
 ---
 title: "Resources and traits"
-description: "What a resource describes, what a trait adds to it, and why they are separate."
+description: "What a resource is, what a trait adds to it, and who decides whether a trait may be missing."
 type: explanation
-weight: 32
+weight: 31
 ---
 
-<!-- Open with OPM as the subject: a resource describes something that must exist (a container, volumes, ConfigMaps), a trait describes how it behaves (scaling, exposure, restart policy), and a catalog publishes both as versioned contracts. Say what the page leaves to others: attaching them in "Components and blueprints", how transformers pick them up in "How matching works", contract keys and `apiVersion` in "Versions in OPM" and "Identity and names". Link the glossary entries for resource, trait, catalog, contract and FQN on first use. No steps, no field tables. Check against: core/src/resource.cue, core/src/trait.cue, core/SPEC.md §2.1 and §2.2 Definition 
-Kubernetes comparison, only if it helps: weave it into the sentence that introduces the concept, or into How it works, never as a section of its own. Researched candidate: Each resource and trait is a versioned schema with an `apiVersion` on the Kubernetes ladder (`v1alpha1`, `v1beta1`, `v1`), which a Kubernetes reader knows from CRD versions. A resource is closest to the part of a pod spec that says what runs; a trait to a setting Kubernetes spreads across objects (replicas on the Deployment, ports on a Service, a disruption budget on a PodDisruptionBudget). Where the comparison stops: neither is a Kubernetes kind. The `container` resource becomes a Deployment, StatefulSet, DaemonSet, Job or CronJob depending on the workload type its blueprint sets, and a trait may produce its own object (`expose` becomes a Service) or only change another. Nothing is installed in the cluster to serve them; transformers read them at render time. Check against: core/src/types.cue (`#APIVersionType`), catalog_opm/src/resources/v1beta1/container.cue, catalog_opm/src/traits/v1beta1/expose.cue, catalog_opm/src/transformers/service_transformer.cue, catalog_opm/src/transformers/deployment_transformer.cue -->
+Open Platform Model (OPM) has two basic building blocks for apps. A resource is something that must exist, such as a container. A trait says how it behaves, such as how many copies run. A catalog publishes both, and a component attaches them.
+
+This page assumes you have read [Components and blueprints](/docs/concepts/components-and-blueprints/). It explains what sets the two apart, which of them may be missing, and what you do when no building block fits.
 
 ## How it works
 
-### A resource is something that must exist
+Here is the component `web` once more. This time, look at the small boxes. They show one resource, two traits, and a label that comes with the blueprint.
 
-<!-- `#Resource`: `metadata` (`name`, `apiVersion`, a catalog-authored `fqn` such as `opmodel.dev/catalogs/opm/resources/container@v1beta1`, `catalogVersion` as provenance, `description`, categorisation `labels`), one `spec` field named after the resource in camelCase (`spec: container:`), optional `matchLabels`, `fulfilment`, and the hidden `#nameConstraint`. Every resource a component attaches is a required demand: if no transformer on the platform handles it, the render fails, unless the resource is provider-fulfilled, nothing on the platform provides it, and the caller passes `--skip-unprovided`, which leaves the whole component unrendered and warns. Check against: core/src/resource.cue, core/SPEC.md §3.1 Constraints (demands), library/opm/internal/renderstage/render.cue.tmpl (`unresolvedResources`) -->
+{{< opm/inside-a-component >}}
 
-### A trait modifies a resource
+### A resource must exist
 
-<!-- `#Trait` has the same metadata and spec shape plus `appliesTo` (the resources it modifies) and `optional`, its posture when no transformer handles it. The catalog states the posture as a default: `bool | *true` for advisory traits such as `expose` and `scaling`, `bool | *false` for load-bearing ones such as `backup`. A module overrides it where it attaches the trait: `#traits: (FQN): SomeTrait & {optional: true}`. An unhandled advisory trait renders with a warning; an unhandled load-bearing one fails the render, unless it is provider-fulfilled, nothing on the platform provides it, and the caller passes `--skip-unprovided`, which renders the rest of the component and warns. In catalog_opm every trait's `appliesTo` lists `container`, except `backup`, which lists `volumes`. Check against: core/src/trait.cue, catalog_opm/src/traits/v1beta1/expose.cue, catalog_opm/src/traits/v1beta1/scaling.cue, catalog_opm/src/traits/v1alpha1/backup.cue, library/opm/internal/renderstage/render.cue.tmpl (`_handled`, `unhandledWarnings`, `unresolvedTraits`) -->
+`web` has one resource, `container`. The opm catalog, which OPM publishes, has more, such as volumes, ConfigMaps, Secrets, roles and custom resource definitions.
 
-### Each spec sits under its own key
+Whatever a component attaches as a resource, the platform has to turn into something. When it cannot, the render fails.
 
-<!-- A component's spec is the union of its members' specs, and each member's fields sit under its own camelCase name (`spec.container`, `spec.expose`, `spec.scaling`), so two members that both define `port` never collide. Check against: core/src/resource.cue (`spec`), core/src/trait.cue (`spec`), core/src/component.cue (`_allFields`) -->
+### A trait says how it behaves
 
-### Who implements a resource or trait
+A trait needs a resource to act on. `scaling` says how many copies of the container run, and `expose` says on which port others reach it. Some traits change an object that is there anyway: `scaling` sets the replicas of the Deployment. Others lead to an object of their own: `expose` leads to a Service.
 
-<!-- Usually the declaring catalog also ships the transformer (`fulfilment: "catalog"`, the default). A `provider` contract is one the declaring catalog deliberately ships no transformer for, such as the opm catalog's `backup@v1alpha1` trait; another catalog on the platform must implement it. Keep the platform side on "Platforms and catalogs". Verify: no catalog in the workspace implements `backup@v1alpha1` today. Check against: core/src/resource.cue (`fulfilment`), core/src/trait.cue (`fulfilment`), catalog_opm/src/traits/v1alpha1/backup.cue -->
+A trait can name the resources it is meant for. This is the trait `scaling` in the catalog, shortened:
 
-### Native objects for what no abstraction models
+```cue
+#ScalingTrait: c.#Trait & {
+	optional: bool | *true
 
-<!-- The escape hatch: the `objects` resource (`opmodel.dev/catalogs/opm/resources/objects@v1alpha1`, wrapper `#Objects` in `opmodel.dev/catalogs/opm/resources/v1alpha1`) carries Kubernetes objects in their native shape, a map keyed by name, for what no resource or trait models: a custom resource instance, a StorageClass. Each entry renders as one object, as written, and its name is never prefixed. A built-in kind is validated against its closed upstream `cue.dev/x/k8s.io` definition (Kubernetes 1.36, no opt-out) and an unknown kind in a built-in API group is refused; any other kind passes open and states `#scope`, `"Namespaced"` or `"Cluster"`, which is never rendered. Namespaced objects get the instance's namespace unless they set one. It is alpha, and an entry takes no traits. One sentence on when to use it (last resort), then link the how-to "Use a raw Kubernetes resource". Check against: catalog_opm/src/resources/v1alpha1/objects.cue, catalog_opm/src/transformers/objects_transformer.cue, catalog_opm/docs/site/authoring/use-a-raw-kubernetes-resource.md -->
+	appliesTo: [res.#ContainerResource]
+
+	spec: scaling: #ScalingSchema
+}
+```
+
+`appliesTo` names the container. `spec` holds the settings, under the name of the trait.
+
+### Both have a version of their own
+
+A module imports its building blocks from a package that ends in a version, such as `traits/v1beta1`. You can read it like the version of a Kubernetes API: `v1alpha1` can still change in any way, and from `v1beta1` on, no setting is taken away within one major version of the catalog. The comparison stops at the cluster. Nothing is installed there for a resource or a trait, because only the render reads them.
+
+### Optional or not, and who says so
+
+The line `optional: bool | *true` in the trait decides what happens on a platform that cannot handle it:
+
+| The trait is | The render |
+| --- | --- |
+| optional | goes on without it and warns |
+| not optional | fails and names it |
+
+The star marks what holds when nobody says anything else. So the catalog suggests, and the module can decide otherwise for its own component. In the opm catalog all traits are optional, except the two for backups.
+
+### Objects that no building block covers
+
+Sometimes an app needs a Kubernetes object that no resource or trait describes, such as a PriorityClass. The resource `objects` takes such an object as you would write it for Kubernetes, and OPM renders it as written. It only adds its labels, and the namespace of the instance where one is missing. The object keeps its name, without the name of the instance in front.
+
+Use it last. Such an object is tied to Kubernetes, and no platform can choose another form for it.
 
 ## Why it is built this way
 
-### Why a trait is separate from a resource
+### Why only a trait can be optional
 
-<!-- A resource is a thing that must exist, so a component whose resource has no transformer has nothing to deploy and must fail. A trait modifies something that renders anyway, so "render without it, and say so" is a coherent outcome for a trait and an incoherent one for a resource. That asymmetry is why only traits have an `optional` posture. Check against: core/SPEC.md §3.1 Rationale, "Why resources get no optionality marker, and why that asymmetry is real rather than convenient" and "Why an unmet demand is an error at all" -->
+Leave out the autoscaling, and the app still runs. Leave out the container, and there is no app. A result without a trait can make sense, and a result without a resource cannot. So a resource has no line `optional`.
 
 ### Why the catalog suggests and the module decides
 
-<!-- Whether a trait matters depends on the trait and the component together: `backup` on a throwaway cache is advisory, on a database it is the point. The catalog knows the common case and states it as a default; the module knows its own case and narrows the default where it attaches the trait, which CUE never treats as a conflict. `core` states no default of its own, because two defaults cancel. Check against: core/SPEC.md §2.2 Rationale, "Why optionality is a property of the Trait, and why `core` states no default for it" and "Why the earlier demand-side marker was dropped" -->
-
-### Why each spec is namespaced
-
-<!-- Namespacing moves a field collision to the moment the definition is written, where unification reports it, instead of a silent merge at deploy time. Check against: core/SPEC.md §2.1 Rationale, "Why `spec` is namespaced under the definition's camelCase name" -->
-
-### Why the schemas stay plain OpenAPI
-
-<!-- A resource or trait schema has to be readable by tools that do not run CUE (CRD generation, form UIs, kubectl plugins), so a `spec` holds no comprehensions. Check against: core/SPEC.md §2.1 Rationale, "Why we don't allow free-form CUE inside `spec`" -->
-
-### Why resources and traits publish no defaults
-
-<!-- A good default depends on the kind being rendered (an update strategy means different things to a Deployment and a StatefulSet), and the resource or trait is the one layer that does not know the kind. Defaults live in blueprints, in the module's `#config`, or in the transformer. Check against: core/SPEC.md §6.4 Rationale, "Why primitives publish bounds and never defaults" -->
+Whether a trait matters depends on the app. Backups are the point of a database and a waste for a cache. The catalog knows the usual case, and only the author of the module knows this one.
 
 ## Common mistakes
 
-### A resource is not a Kubernetes kind
+### Taking a resource for a Kubernetes kind
 
-<!-- The misreading: `container` means Deployment. The kind is decided at render, by which transformer matches the component's workload type. Check against: catalog_opm/src/transformers/deployment_transformer.cue, catalog_opm/src/transformers/statefulset_transformer.cue, catalog_opm/src/transformers/daemonset_transformer.cue, catalog_opm/src/transformers/job_transformer.cue, catalog_opm/src/transformers/cronjob_transformer.cue (`requiredLabels`) -->
+`container` does not mean Deployment. The same container becomes a StatefulSet or a CronJob beside another blueprint. [How matching works](/docs/concepts/how-matching-works/) shows who decides.
 
-### An attached advisory trait can be skipped
+### Attaching a trait that has nothing to act on
 
-<!-- The misreading: attaching a trait guarantees its effect. An advisory trait (`optional` resolved `true`) that no matched transformer handles is skipped with a warning, and the render succeeds. Read the warnings, or narrow the posture to `false` at the attachment to make the render fail instead. Check against: library/opm/kernel/render.go (`UnhandledTraits`), library/opm/internal/renderstage/render.cue.tmpl (`unhandledWarnings`) -->
+Nothing compares `appliesTo` with your component. Attach `expose` to a component that holds only a ConfigMap, and CUE accepts it. The platform then has no transformer that handles the trait. Because `expose` is optional, the render succeeds with a warning, and there is no Service.
 
-### `appliesTo` is not checked when you attach a trait
+### Trusting that an attached trait has an effect
 
-<!-- The misreading: OPM refuses a trait on a component without a resource from its `appliesTo`. The specification says unification refuses it; core/src/component.cue does not check it, so today the mismatch shows up only at render, as an unhandled or unresolved trait. Verify: attach `tr.#Expose` to a component with no container and record what `opm module build` reports. Check against: core/src/trait.cue (`appliesTo`), core/src/component.cue, core/SPEC.md §2.2 Constraints -->
-
-### Every attached resource must be implemented
-
-<!-- There is no optional resource. A resource with no transformer on the platform is an unresolved demand, and the render is refused as a whole, including the parts that did match. `--skip-unprovided` does not make one optional: it skips only a provider-fulfilled resource nothing on the platform provides, and then renders nothing of its component. Check against: core/SPEC.md §3.1 Constraints, library/opm/errors/match.go (`UnresolvedDemandsError`), library/opm/kernel/render_decode.go (`gateErrors`) -->
-
-### The labels on a resource or trait are only categories
-
-<!-- `metadata.labels` on a resource or trait (`resource.opmodel.dev/category`, `trait.opmodel.dev/category`) categorise it; they never reach the component, and nothing matches on them. Matching uses `matchLabels`. Check against: core/src/resource.cue, core/src/component.cue, catalog_opm/src/resources/v1beta1/container.cue -->
+An optional trait that the platform cannot handle is left out. Read the warnings of the render, or set `optional: false` where you attach the trait. Then the render fails instead.
 
 ## What enforces this
 
-<!-- One line per rule, each with its badge:
-- `spec` has exactly one field, named after the member in camelCase: cue.
-- `fulfilment` is `catalog` or `provider`: cue (closed enum).
-- A built-in Kubernetes kind in an `objects` entry matches its closed upstream definition, and an unknown kind in a built-in API group is refused: cue.
-- A trait's `optional` is stated as a default and not pinned to a value: publish (`#TraitOptionalGate` in `opm catalog publish`).
-- `fqn`, `modulePath` and `catalogVersion` agree with the catalog's identity package: publish (`#CatalogMemberFQNGate`).
-- Changes to a beta or GA contract are additive only: publish (the compatibility gate in `opm catalog publish`).
-- An unhandled resource, or an unhandled trait resolved `optional: false`, fails the render: kernel (`UnresolvedDemandsError`).
-- An unhandled trait resolved `optional: true` warns: kernel, advisory only.
-- `appliesTo` is non-empty and a trait attaches only where it applies: convention (not checked; see Common mistakes).
-- A resource or trait schema marks no defaults: convention.
-Check against: core/src/resource.cue, core/src/trait.cue, catalog_opm/src/resources/v1alpha1/objects.cue, cli/internal/publish/catalog_gates.go, cli/internal/publish/gates.go, cli/internal/compat/compat.go, library/opm/internal/renderstage/render.cue.tmpl, library/opm/errors/match.go, core/SPEC.md §6.3 -->
+Each rule names what refuses a violation. `cue` is the CUE language itself. `kernel` is the part of OPM that renders, in the CLI and in the controller. `publish` is the check when a catalog is published, and `convention` means that nothing checks it.
+
+- `kernel`: Every resource of a component is handled by the platform.
+- `kernel`: Every trait that is not optional is handled by the platform. An optional one only leads to a warning.
+- `cue`: An object under `objects` of a kind that Kubernetes itself has fits the schema of that kind.
+- `publish`: A trait in a catalog says whether it is optional, in a way that a module can change.
+- `publish`: From `v1beta1` on, a new version of the catalog takes no setting away from a resource or a trait, within the same major version.
+- `convention`: A component attaches a trait only beside a resource that the trait names in `appliesTo`.
