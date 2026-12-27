@@ -74,7 +74,7 @@ opm instance build ./shop --platform ./cluster-platform
 
 ### When the platform must bring a provider
 
-Some needs have no answer that fits every cluster. The trait `backup` of the opm catalog says when to make a backup and how long to keep it. It names no backup tool, and the opm catalog has no transformer for it. Another catalog on the platform has to bring one that makes the object of its tool. That catalog is the provider. You add it to `registry`, or the module that installs the tool registers it on the cluster.
+Some needs have no answer that fits every cluster. The trait `backup` of the opm catalog says when to make a backup and how long to keep it. It names no backup tool, and the opm catalog has no transformer for it. Another catalog on the platform has to bring one that makes the object of its tool. That catalog is the provider. You add it to `registry`, or a module that installs the tool can register it on the cluster.
 
 A platform has at most one provider for such a trait. None is published for `backup`, so a module with this trait is refused, unless your platform team writes one or the module marks the trait as optional. The CLI renders everything else with `--skip-unprovided`. The controller has no such option, so the CLI refuses it when you apply an instance that the controller owns.
 
