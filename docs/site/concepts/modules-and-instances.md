@@ -43,7 +43,7 @@ A module instance is a small CUE package that imports a module. This is the podi
 package podinfo
 
 import (
-	core "opmodel.dev/core@v2"
+	core "opmodel.dev/core@v1"
 	podinfo "testing.opmodel.dev/modules/cli/podinfo@v0"
 )
 
