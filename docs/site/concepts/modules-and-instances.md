@@ -49,7 +49,7 @@ core.#ModuleInstance
 
 metadata: {
 	name:      "shop"
-	namespace: "shop"
+	namespace: "default"
 }
 
 #module: opmModule
@@ -72,7 +72,7 @@ values: {
 You do not have to write the package by hand. `opm instance init` creates one from a published module. This command created `shop`, and only the number of replicas was changed afterwards:
 
 ```bash
-opm instance init shop opmodel.dev/modules/web_app --namespace shop
+opm instance init shop opmodel.dev/modules/web_app --namespace default
 ```
 
 The command takes the newest version of the module, here 1.2.0, which uses major version 5 of the opm catalog. With a CLI or a controller older than 1.5, add `--version 1.1.0`, which uses major version 4. The reason is on [Platforms and catalogs](/docs/concepts/platforms-and-catalogs/).
@@ -106,12 +106,12 @@ metadata:
     component.opmodel.dev/name: web
     core.opmodel.dev/workload-type: stateless
     module-instance.opmodel.dev/name: shop
-    module-instance.opmodel.dev/uuid: 098b2663-9cbc-5be0-b577-4b2f5d100197
+    module-instance.opmodel.dev/uuid: f37fa3fc-b0f1-5f0d-a47f-d1c19fd457d8
     module.opmodel.dev/name: web_app
     module.opmodel.dev/uuid: 720355ca-132c-52c7-b435-39aa45cf38b4
     module.opmodel.dev/version: 1.2.0
   name: shop-web
-  namespace: shop
+  namespace: default
 ```
 
 The instance is `shop`, its component is `web`, and the module is `web_app`.
@@ -179,7 +179,7 @@ The controller never renders a local module. `spec.module` holds a registry path
 The Kubernetes recommended labels use `app.kubernetes.io/instance` for the name of an application's installation. OPM sets it, like `app.kubernetes.io/name`, to the component's name. The instance name is on `module-instance.opmodel.dev/name`. To select every object of one instance, select on that label:
 
 ```bash
-kubectl get deployments,services -n shop -l module-instance.opmodel.dev/name=shop
+kubectl get deployments,services -n default -l module-instance.opmodel.dev/name=shop
 ```
 
 ### Deleting the record does not always delete the workloads
