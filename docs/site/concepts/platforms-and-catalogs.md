@@ -19,7 +19,7 @@ A catalog goes two ways. Its building blocks go into modules, and its rules go i
 
 A catalog holds two things. Its building blocks are the resources, traits and blueprints that an author attaches. Its rules are the transformers, which know what to make from those blocks.
 
-OPM publishes one catalog, `opmodel.dev/catalogs/opm`, called the opm catalog here. It brings the blocks for common workloads, and the transformers that make Deployments, Services and other objects from them. Others can publish catalogs too.
+OPM publishes one catalog, `opmodel.dev/catalogs/opm`, called the opm catalog here. It brings the blocks for common workloads, and the transformers that make Deployments, Services and other objects from them.
 
 The path of a catalog ends in its major version. The examples here use major 5, `opmodel.dev/catalogs/opm@v5`. Use it only with a CLI and a controller from version 1.5 on. Older ones do not stop an upgrade that can start an app on an empty disk, so use major 4 with them, such as `opm@v4` at version 4.11.0.
 
@@ -45,9 +45,9 @@ spec:
 
 ### Two major versions of one catalog
 
-Two major versions count as two catalogs, so `registry` can list `opm@v4` and `opm@v5` side by side. Each module renders with the one that it imports, and does not render when that one is missing. So you can move your modules one at a time. Change all the import lines of a module together, because a mix can leave out a trait with only a warning.
+Two major versions count as two catalogs, so `registry` can list `opm@v4` and `opm@v5` side by side. Each module renders with the one that it imports, and does not render when that one is missing. So you can move your modules one at a time. An app that keeps data on a disk can need more: in major 5 its volume claim can get another name, and the disk has to be moved. Change all the import lines of a module together, because a mix can leave out a trait with only a warning.
 
-This works because major 5 gave every building block a new version, such as `v1beta2` after `v1beta1`. When two catalogs define the same block at the same version, OPM refuses the platform, also for modules that do not use the block.
+This works because major 5 gave every building block a new version, such as `v1beta2` after `v1beta1`. When two catalogs define the same block at the same version, OPM refuses the platform.
 
 ### Which platform a render takes
 
@@ -55,7 +55,7 @@ The controller always takes the platform of its cluster. The CLI takes the first
 
 1. The directory that you name with `--platform`.
 1. The platform of the cluster. The `opm instance` commands and `opm module apply` look for it. `opm module build` and `opm module vet` never do.
-1. A platform that OPM makes from the catalog versions in your own `cue.mod/module.cue`, the one of your instance or of your module.
+1. A platform that OPM makes from the catalog versions in your own `cue.mod/module.cue`.
 
 When the cluster has no platform, or you may not read it, the CLI warns and takes the third. When the cluster does not answer, `opm instance build` and `opm instance vet` go on as well, and the commands that need the cluster stop. With `--offline`, those two do not ask the cluster at all.
 
@@ -74,7 +74,7 @@ opm instance build ./shop --platform ./cluster-platform
 
 ### When the platform must bring a provider
 
-Some needs have no answer that fits every cluster. The trait `backup` of the opm catalog says when to make a backup and how long to keep it. It names no backup tool, and the opm catalog has no transformer for it, on purpose. Another catalog on the platform has to bring one that makes the object of its tool. That catalog is the provider. You add it to `registry`, or the module that installs the tool registers it on the cluster. No published module does that yet.
+Some needs have no answer that fits every cluster. The trait `backup` of the opm catalog says when to make a backup and how long to keep it. It names no backup tool, and the opm catalog has no transformer for it. Another catalog on the platform has to bring one that makes the object of its tool. That catalog is the provider. You add it to `registry`, or the module that installs the tool registers it on the cluster.
 
 A platform has at most one provider for such a trait. None is published for `backup`, so a module with this trait is refused, unless your platform team writes one or the module marks the trait as optional. The CLI renders everything else with `--skip-unprovided`. The controller has no such option, so the CLI refuses it when you apply an instance that the controller owns.
 
@@ -82,7 +82,7 @@ A platform has at most one provider for such a trait. None is published for `bac
 
 ### Why a platform fixes versions
 
-A new version of a catalog can change the objects of every app on the cluster. So a catalog in `registry` moves only when somebody changes the number, in a file that can be reviewed and kept in Git.
+A new version of a catalog can change the objects of every app on the cluster. So a catalog in `registry` moves only when somebody changes the number.
 
 ### Why there is only one provider
 
@@ -96,11 +96,11 @@ Nothing looks for the newest version. Change `version` in the `Platform` resourc
 
 ### Building and applying against two platforms
 
-`opm module build` never reads the cluster, but `opm module apply` does. So what you saw can differ from what is applied. Compare the two `platform:` lines, or pass the same `--platform` to both.
+`opm module build` never reads the cluster, but `opm module apply` does. What you saw can differ from what is applied. Compare the two `platform:` lines, or pass the same `--platform` to both.
 
 ### Overlooking that the platform was refused
 
-When OPM refuses your change of the `Platform` resource, the controller keeps the last platform that it accepted, and your change has no effect. Look at the condition `Ready` of the `Platform` resource: it is `False` and names the reason.
+When OPM refuses your change of the `Platform` resource, the controller keeps the last platform that it accepted, and your change has no effect. After a restart it has none, and renders nothing until you correct the resource. Look at the condition `Ready` of the `Platform` resource: it is `False` and names the reason.
 
 ## What enforces this
 

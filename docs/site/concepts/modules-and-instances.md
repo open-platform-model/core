@@ -75,7 +75,7 @@ You do not have to write the package by hand. `opm instance init` creates one fr
 opm instance init shop opmodel.dev/modules/web_app --namespace default
 ```
 
-The command takes the newest version of the module, here 1.2.0, which uses major version 5 of the opm catalog. With a CLI or a controller older than 1.5, add `--version 1.1.0`, which uses major version 4. The reason is on [Platforms and catalogs](/docs/concepts/platforms-and-catalogs/).
+The command takes the newest version of the module, here 1.2.0, which uses major version 5 of the opm catalog. With a CLI or a controller older than 1.5, or with a platform that has only major version 4, add `--version 1.1.0`, which uses that one. The reasons are on [Platforms and catalogs](/docs/concepts/platforms-and-catalogs/).
 
 The command writes three files into `shop/`. `cue.mod/module.cue` gives the package the module path `instance.local/shop@v0` and pins the module, core and the catalogs to exact versions. `instance.cue` imports the module and sets the name and namespace. `values.cue` holds the starting values: the module's `initValues` if it sets them, else its `debugValues` if they are fully concrete, else an empty `values: {}`. The command prints which source it used, and it does not validate the result. Run `opm instance vet` on the package before you deploy it.
 
