@@ -41,7 +41,7 @@ A trait can name the resources it is meant for. This is the trait `scaling` in t
 
 ### Both have a version of their own
 
-A module imports its building blocks from a package that ends in a version, such as `traits/v1beta1`. You can read it like the version of a Kubernetes API: `v1alpha1` can still change in any way, and from `v1beta1` on, no setting is taken away within one major version of the catalog. The comparison stops at the cluster. Nothing is installed there for a resource or a trait, because only the render reads them.
+A module imports its building blocks from a package that ends in a version: `traits/v1beta1` in major version 4 of the opm catalog, and `traits/v1beta2` in major version 5. You can read it like the version of a Kubernetes API: an `alpha` version can still change in any way, and from `beta` on, no setting is taken away within one major version of the catalog. The comparison stops at the cluster. Nothing is installed there for a resource or a trait, because only the render reads them.
 
 ### Optional or not, and who says so
 
@@ -92,5 +92,5 @@ Each rule names what refuses a violation. `cue` is the CUE language itself. `ker
 - `kernel`: Every trait that is not optional is handled by the platform. An optional one only leads to a warning.
 - `cue`: An object under `objects` of a kind that Kubernetes itself has fits the schema of that kind.
 - `publish`: A trait in a catalog says whether it is optional, in a way that a module can change.
-- `publish`: From `v1beta1` on, a new version of the catalog takes no setting away from a resource or a trait, within the same major version.
+- `publish`: From `beta` on, a new version of the catalog takes no setting away from a resource or a trait, within the same major version.
 - `convention`: A component attaches a trait only beside a resource that the trait names in `appliesTo`.

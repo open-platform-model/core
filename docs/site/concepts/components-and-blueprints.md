@@ -27,10 +27,12 @@ The letters before the dot say where a block comes from. `bp` and `tr` are short
 
 ```cue
 import (
-	bp "opmodel.dev/catalogs/opm/blueprints/v1beta1"
-	tr "opmodel.dev/catalogs/opm/traits/v1beta1"
+	bp "opmodel.dev/catalogs/opm/blueprints/v1beta2"
+	tr "opmodel.dev/catalogs/opm/traits/v1beta2"
 )
 ```
+
+These lines are for major version 5 of the catalog. For major version 4, both paths end in `v1beta1`.
 
 ### Where its settings come from
 

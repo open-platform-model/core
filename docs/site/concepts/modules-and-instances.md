@@ -107,7 +107,7 @@ metadata:
     module-instance.opmodel.dev/uuid: 098b2663-9cbc-5be0-b577-4b2f5d100197
     module.opmodel.dev/name: web_app
     module.opmodel.dev/uuid: 720355ca-132c-52c7-b435-39aa45cf38b4
-    module.opmodel.dev/version: 1.1.0
+    module.opmodel.dev/version: 1.2.0
   name: shop-web
   namespace: shop
 ```

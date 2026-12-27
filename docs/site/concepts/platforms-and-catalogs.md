@@ -19,7 +19,9 @@ A catalog goes two ways. Its building blocks go into modules, and its rules go i
 
 A catalog holds two things that belong together. Its building blocks are the resources, traits and blueprints that an author attaches. Its rules are the transformers, which know what to make from those blocks.
 
-OPM publishes one catalog, `opmodel.dev/catalogs/opm@v4`, called the opm catalog here. It brings the blocks for common workloads, and the transformers that make Deployments, Services and other objects from them. Others can publish catalogs too.
+OPM publishes one catalog, `opmodel.dev/catalogs/opm`, called the opm catalog here. It brings the blocks for common workloads, and the transformers that make Deployments, Services and other objects from them. Others can publish catalogs too.
+
+The path of a catalog ends in its major version. The examples here use major 5, `opmodel.dev/catalogs/opm@v5`. It is meant for the CLI and the controller from version 1.5 on. With older ones, stay on major 4, `@v4`.
 
 A catalog is a package in a registry, like a module. Nothing of it is installed in the cluster, because a transformer runs only during the render.
 
@@ -35,11 +37,17 @@ metadata:
 spec:
   type: kubernetes
   registry:
-    opmodel.dev/catalogs/opm@v4:
-      version: 4.9.0
+    opmodel.dev/catalogs/opm@v5:
+      version: 5.0.0
 ```
 
-`registry` lists the catalogs that you choose. This platform uses one, at exactly the version 4.9.0. On your own machine, a platform is a directory with the same content, written in CUE.
+`registry` lists the catalogs that you choose. This platform uses one, at exactly the version 5.0.0. On your own machine, a platform is a directory with the same content, written in CUE.
+
+### Two major versions of one catalog
+
+Two major versions count as two catalogs, so `registry` can list `opm@v4` and `opm@v5` side by side. Each module renders with the one that it imports, and does not render when that one is missing. So you can move your modules one at a time. Change all the import lines of a module together, because a mix can leave out a trait with only a warning.
+
+This works because major 5 gave every building block a new version, such as `v1beta2` after `v1beta1`. When two catalogs define the same block at the same version, OPM refuses the platform, also for modules that do not use the block.
 
 ### Which platform a render takes
 
@@ -54,7 +62,7 @@ When the cluster has no platform, or you may not read it, the CLI warns and take
 Every render prints a line that says which one it took, shortened here:
 
 ```text
-platform: instance deps (opmodel.dev/catalogs/opm@v4 v4.9.0)
+platform: instance deps (opmodel.dev/catalogs/opm@v5 v5.0.0)
 ```
 
 To render on your machine what the cluster renders, fetch its platform first:
@@ -90,17 +98,15 @@ Nothing looks for the newest version. Change `version` in the `Platform` resourc
 
 `opm module build` never reads the cluster, but `opm module apply` does. So what you saw can differ from what is applied. Compare the two `platform:` lines, or pass the same `--platform` to both.
 
-### Using two majors of one catalog side by side
+### Overlooking that the platform was refused
 
-A platform can list the same catalog as `@v4` and as another major. Both then define the same building blocks, and OPM refuses the platform, also for modules that use none of them. Keep one of the two.
-
-On a cluster with the controller, this is easy to miss. The controller keeps the last platform that it accepted, and renders go on with that one, while your change has no effect. Look at the condition `Ready` of the `Platform` resource: it is `False` and names the reason.
+When OPM refuses your change of the `Platform` resource, the controller keeps the last platform that it accepted, and your change has no effect. Look at the condition `Ready` of the `Platform` resource: it is `False` and names the reason.
 
 ## What enforces this
 
 Each rule names what refuses a violation. `cue` is the CUE language itself, and `kernel` is the part of OPM that renders, in the CLI and in the controller.
 
-- `cue`: A platform has each catalog at exactly one version.
+- `cue`: A platform has each major version of a catalog at exactly one version.
 - `kernel`: A trait such as `backup` has at most one provider on a platform.
-- `kernel`: A building block is defined by only one catalog of the platform.
+- `kernel`: A building block at one version is defined by only one catalog of the platform.
 - `kernel`: A component with a trait that needs a provider, and is not optional, renders only on a platform that has one.
