@@ -103,4 +103,4 @@ Each rule names what refuses a violation. `cue` is the CUE language itself, and 
 - `cue`: A component accepts only the settings of the parts it attaches.
 - `cue`: The parts of a component agree on every setting they share.
 - `cue`: A component with a container has exactly one kind of workload, so two blueprints of different kinds conflict.
-- `kernel`: A rule of the platform fits every component, also one that does not run.
+- `kernel`: Each component, also one that does not run, has at least one rule of the platform that fits it.

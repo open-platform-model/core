@@ -56,11 +56,13 @@ The line `optional: bool | *true` in the trait decides what happens on a platfor
 
 The star marks what holds when nobody says anything else. So the catalog suggests, and the module can decide otherwise for its own component. In the opm catalog all traits are optional, except the two for backups.
 
-This line in the component `web` says that its `expose` is not optional:
+The published `web_app` leaves its `expose` optional. An author who needs the Service could add this line to the component `web`:
 
 ```cue
 #traits: (tr.#ExposeTrait.metadata.fqn): optional: false
 ```
+
+On a platform that cannot handle `expose`, the render would then fail, and not go on without a Service.
 
 ### Objects that no building block covers
 
