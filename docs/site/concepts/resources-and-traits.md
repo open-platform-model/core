@@ -43,6 +43,8 @@ A trait can name the resources it is meant for. This is the trait `scaling` in t
 
 A module imports its building blocks from a package that ends in a version: `traits/v1beta1` in major version 4 of the opm catalog, and `traits/v1beta2` in major version 5. You can read it like the version of a Kubernetes API: an `alpha` version can still change in any way, and from `beta` on, no setting is taken away within one major version of the catalog. The comparison stops at the cluster. Nothing is installed there for a resource or a trait, because only the render reads them.
 
+Some blocks of the opm catalog are still `alpha`, such as `objects` and `backup`. They come from a package of their own: `v1alpha1` in major version 4, and `v1alpha2` in major version 5.
+
 ### Optional or not, and who says so
 
 The line `optional: bool | *true` in the trait decides what happens on a platform that cannot handle it:
@@ -54,9 +56,15 @@ The line `optional: bool | *true` in the trait decides what happens on a platfor
 
 The star marks what holds when nobody says anything else. So the catalog suggests, and the module can decide otherwise for its own component. In the opm catalog all traits are optional, except the two for backups.
 
+This line in the component `web` says that its `expose` is not optional:
+
+```cue
+#traits: (tr.#ExposeTrait.metadata.fqn): optional: false
+```
+
 ### Objects that no building block covers
 
-Sometimes an app needs a Kubernetes object that no resource or trait describes, such as a PriorityClass. The resource `objects` takes such an object as you would write it for Kubernetes, and OPM renders it as written. It only adds its labels, and the namespace of the instance where one is missing. The object keeps its name, without the name of the instance in front.
+Sometimes an app needs a Kubernetes object that no resource or trait describes, such as a PriorityClass. The resource `objects` takes such an object as you would write it for Kubernetes, and OPM renders it as written. It only adds its labels, and the namespace of the instance where one is missing. The object keeps its name, without the name of the instance in front. An object of a kind that Kubernetes itself does not have needs one line more, `#scope: "Namespaced"` or `#scope: "Cluster"`.
 
 Use it last. Such an object is tied to Kubernetes, and no platform can choose another form for it.
 
@@ -82,7 +90,7 @@ Nothing compares `appliesTo` with your component. Attach `expose` to a component
 
 ### Trusting that an attached trait has an effect
 
-An optional trait that the platform cannot handle is left out. Read the warnings of the render, or set `optional: false` where you attach the trait. Then the render fails instead.
+An optional trait that the platform cannot handle is left out. Read the warnings of the render, or say in your component that the trait is not optional, as shown above. Then the render fails instead.
 
 ## What enforces this
 

@@ -17,11 +17,11 @@ A catalog goes two ways. Its building blocks go into modules, and its rules go i
 
 ### What a catalog holds
 
-A catalog holds two things that belong together. Its building blocks are the resources, traits and blueprints that an author attaches. Its rules are the transformers, which know what to make from those blocks.
+A catalog holds two things. Its building blocks are the resources, traits and blueprints that an author attaches. Its rules are the transformers, which know what to make from those blocks.
 
 OPM publishes one catalog, `opmodel.dev/catalogs/opm`, called the opm catalog here. It brings the blocks for common workloads, and the transformers that make Deployments, Services and other objects from them. Others can publish catalogs too.
 
-The path of a catalog ends in its major version. The examples here use major 5, `opmodel.dev/catalogs/opm@v5`. It is meant for the CLI and the controller from version 1.5 on. With older ones, stay on major 4, `@v4`.
+The path of a catalog ends in its major version. The examples here use major 5, `opmodel.dev/catalogs/opm@v5`. Use it only with a CLI and a controller from version 1.5 on. Older ones do not stop an upgrade that can start an app on an empty disk, so use major 4 with them, such as `opm@v4` at version 4.11.0.
 
 A catalog is a package in a registry, like a module. Nothing of it is installed in the cluster, because a transformer runs only during the render.
 
@@ -41,7 +41,7 @@ spec:
       version: 5.0.0
 ```
 
-`registry` lists the catalogs that you choose. This platform uses one, at exactly the version 5.0.0. On your own machine, a platform is a directory with the same content, written in CUE.
+`registry` lists the catalogs that you choose, here one, at exactly version 5.0.0. On your own machine, a platform is a directory with the same content, [written in CUE](/docs/reference/definitions/catalogs-and-platforms/#platform).
 
 ### Two major versions of one catalog
 
@@ -82,11 +82,11 @@ A platform has at most one provider for such a trait. None is published for `bac
 
 ### Why a platform fixes versions
 
-A new version of a catalog can change the objects of every app on the cluster. So a catalog in `registry` moves only when somebody changes the number, in a file that can be reviewed and kept in Git. Publishing a catalog changes nothing for those who use it.
+A new version of a catalog can change the objects of every app on the cluster. So a catalog in `registry` moves only when somebody changes the number, in a file that can be reviewed and kept in Git.
 
 ### Why there is only one provider
 
-With two providers for `backup`, OPM would have to pick one, and you would not know which tool holds your backups. OPM does not pick. It refuses the platform and names both.
+With two providers for `backup`, OPM would have to pick one, and you would not know which tool holds your backups. Instead, it refuses the platform and names both.
 
 ## Common mistakes
 
