@@ -2,7 +2,7 @@
 title: "The application model and the platform model"
 description: "Why OPM is named a platform model while it models applications today, and what each model covers."
 type: explanation
-weight: 29
+weight: 34
 ---
 
 Open Platform Model (OPM) names two models. The application model describes an application and what it needs from a cluster. OPM has it today, as modules, components and instances. The platform model would describe the platform an application runs on, and [Where OPM is going](/docs/start/vision/) describes the vision for it. Today OPM models a platform only as far as rendering needs: the catalogs it admits and the contracts they serve. OPM does not model a cluster's controllers, its APIs or the services it offers to teams.
@@ -11,9 +11,9 @@ This page assumes you have read [What OPM is](/docs/start/what-is-opm/). It expl
 
 ## How it works
 
-The application model and the platform, as far as OPM models it, meet at one point: the render. The module names the resources and traits its components need. The platform admits the catalogs whose transformers turn those resources and traits into Kubernetes objects. An instance brings one module to one platform.
+The application model and the platform, as far as OPM models it, meet at one point: the render. The module names the resources and traits its components need. The platform admits the catalogs whose transformers turn those resources and traits into Kubernetes objects. In the diagram, the author and you are on the side of the application model, and the platform team is on the side of the platform:
 
-{{< opm/what-opm-models >}}
+{{< opm/roles-and-artifacts >}}
 
 ### The application model
 
@@ -28,7 +28,7 @@ A module describes its application in catalog terms, not in Kubernetes objects. 
 
 ### The platform, as far as OPM models it today
 
-A platform ([`#Platform`](/docs/reference/definitions/catalogs-and-platforms/#platform)) is a list of catalogs. Its registry, `#registry`, has one entry per catalog module path, such as `opmodel.dev/catalogs/opm@v4`. Each entry imports the catalog itself. The platform module's `cue.mod/module.cue` pins which build of each catalog that is. From the enabled entries, the platform collects every transformer into one set, `#composedTransformers`. Matching reads that set when it decides which objects a component becomes.
+A platform ([`#Platform`](/docs/reference/definitions/catalogs-and-platforms/#platform)) is a list of catalogs. Its registry, `#registry`, has one entry per catalog module path, such as `opmodel.dev/catalogs/opm@v5`. Each entry imports the catalog itself. The platform module's `cue.mod/module.cue` pins which build of each catalog that is. From the enabled entries, the platform collects every transformer into one set, `#composedTransformers`. Matching reads that set when it decides which objects a component becomes.
 
 The platform also reports a contract inventory, `#contracts`. It lists the contracts the enabled catalogs define and the transformers that require each one. It reports the provider-fulfilled contracts with no provider or with more than one, and the contract keys that collide because more than one enabled registry entry lists them. It also reports pairs of transformers whose match predicates overlap on a shared catalog contract. `opm platform check` prints the inventory.
 
@@ -71,8 +71,6 @@ Any platform model would need a vocabulary for what a platform can do. The contr
 
 Module authors and platform teams change different things, on different schedules. A module author releases a new version when the application changes. A platform team upgrades a catalog or adds a provider when the platform changes. If either change forced the other, every platform upgrade would wait for module releases, and every module would carry one platform's choices.
 
-{{< opm/two-models-one-boundary >}}
-
 So the application model does not depend on the shape of any platform. A module names catalog contracts and never a platform. Rendering lives in transformers, which a platform admits through its catalogs, and not in the module. A transformer takes contracts other people defined and produces one target's objects, so it belongs to the target. The same module can render on any platform whose catalogs serve the contracts it names.
 
 ## Common mistakes
@@ -101,7 +99,7 @@ Each rule names what refuses a violation. [What enforces a rule](/docs/concepts/
 - `cue`: An entry's `version` is read from the imported catalog. An entry that states another version conflicts.
 - `kernel`: A render uses the platform's build of every OPM catalog the platform pins. When the instance pins a newer build, the render warns, or refuses with `SkewError` when the skew policy is `Refuse`.
 - `kernel`: A provider-fulfilled contract has at most one provider on a platform, counted per registry entry, so two majors of one catalog are two providers. The render refuses more with `OverSubscribedContractsError`. `opm platform check` exits with the validation error code. The controller sets the `Platform`'s `Ready` condition to `False` with reason `OverSubscribedContracts`, and keeps rendering against the last platform it accepted.
-- `kernel`: A contract key is listed by the catalog of at most one enabled registry entry, so two majors of one catalog that share keys collide. The render refuses a platform with a collision, with `ContractCollisionsError`, whatever the instance. `opm platform check` exits with the validation error code. The controller sets the `Platform`'s `Ready` condition to `False` with reason `ContractCollisions`, and keeps rendering against the last platform it accepted.
+- `kernel`: A contract key is listed by the catalog of at most one enabled registry entry, so two majors of one catalog that share keys collide. Majors 4 and 5 of the opm catalog share none. The render refuses a platform with a collision, with `ContractCollisionsError`, whatever the instance. `opm platform check` exits with the validation error code. The controller sets the `Platform`'s `Ready` condition to `False` with reason `ContractCollisions`, and keeps rendering against the last platform it accepted.
 - `cue`: A platform sets `type`.
 - `convention`: A platform's `type` names what kind of platform it is. Nothing acts on its value.
 
