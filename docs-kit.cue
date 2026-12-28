@@ -58,10 +58,10 @@ bundles: core: {
 				definitions: ["#IdentityPackage", "#CatalogMemberFQNGate", "#TraitOptionalGate"]
 			},
 			{
-				file:        "secrets-and-config"
-				title:       "Secrets and configuration"
-				description: "The secret type module authors put on sensitive values, and the Secret and ConfigMap schemas catalogs build on."
-				definitions: ["#Secret", "#SecretType", "#SecretLiteral", "#SecretK8sRef", "#AutoSecrets", "#SecretSchema", "#ConfigMapSchema"]
+				file:        "configuration-schemas"
+				title:       "Configuration schemas"
+				description: "The ConfigMap schema of core."
+				definitions: ["#ConfigMapSchema"]
 			},
 			{
 				file:        "names-paths-and-versions"
@@ -80,12 +80,18 @@ bundles: core: {
 			"#TransformerMap":      "map shorthand"
 			"#KebabToPascal":       "string helper"
 			"#KebabToCamel":        "string helper"
-			"#DiscoverSecrets":     "internal step of #AutoSecrets"
-			"#GroupSecrets":        "internal step of #AutoSecrets"
+			"#DiscoverSecrets":     "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
+			"#GroupSecrets":        "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
+			"#Secret":              "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
+			"#SecretType":          "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
+			"#SecretLiteral":       "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
+			"#SecretK8sRef":        "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
+			"#SecretSchema":        "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
+			"#AutoSecrets":         "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
 			"#ContentHash":         "naming helper for transformers"
-			"#SecretContentHash":   "naming helper for transformers"
+			"#SecretContentHash":   "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
 			"#ImmutableName":       "naming helper for transformers"
-			"#SecretImmutableName": "naming helper for transformers"
+			"#SecretImmutableName": "first secret type, which no catalog reads since catalog 3.0.0; enhancement 0013 replaces it"
 			"#BundleFQNType":       "types #Bundle, which core does not define"
 		}
 	}, {
