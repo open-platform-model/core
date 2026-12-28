@@ -188,7 +188,7 @@ The separation between Module and ModuleInstance is fundamental to OPM's deliver
 
 Internally, the instance unifies the referenced Module with `{#config: values}`, so the instance's concrete values flow through `#config` into Component specs. This is what makes `instance.components` contain fully-resolved Components rather than templates with unresolved config references.
 
-The instance's `components` are the module's own, verbatim — core synthesises nothing. A module whose config carries `#Secret` fields declares a secrets Component itself, against its catalog's secrets resource; catalogs re-export `#AutoSecrets` to walk the resolved config and collect those `#Secret` instances into the component's spec. The FQN of that resource belongs to the catalog (it carries the catalog's version), which is why core cannot fold the component in on the module's behalf.
+The instance's `components` are the module's own, verbatim — core synthesises nothing. A module that needs a Kubernetes Secret declares a secrets Component itself, against its catalog's secrets resource. The FQN of that resource belongs to the catalog (it carries the catalog's version), which is why core cannot fold the component in on the module's behalf.
 
 #### What ModuleInstance Infers
 
