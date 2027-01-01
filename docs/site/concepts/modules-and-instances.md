@@ -180,7 +180,7 @@ kubectl get deployments,services -n default -l module-instance.opmodel.dev/name=
 
 ### Deleting the record does not always delete the workloads
 
-For an instance the controller owns, deleting the `ModuleInstance` resource leaves the workloads running unless `spec.prune` is `true`. The field's default is `false`, and the CLI never writes it. An instance the CLI owns has no finalizer, so `kubectl delete` on its resource removes the only record of what was applied, and the objects stay. Read [Deletion and pruning](/docs/operating/deletion-and-pruning/) before you delete an instance.
+For an instance the controller owns, deleting the `ModuleInstance` resource leaves the workloads running by default. Three settings can change that: `spec.prune` of the instance, the annotation `opmodel.dev/prune` on its namespace, and the controller's `--default-prune`. The CLI never writes `spec.prune`. [Suspend or protect a namespace](/docs/operating/suspend-or-protect-a-namespace/) shows which one counts. An instance the CLI owns has no finalizer, so `kubectl delete` on its resource removes the only record of what was applied, and the objects stay. Read [Deletion and pruning](/docs/operating/deletion-and-pruning/) before you delete an instance.
 
 ## What enforces this
 
